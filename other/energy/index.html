@@ -267,8 +267,8 @@ input:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px r
 @keyframes stampIn { 0% { transform: rotate(-14deg) scale(3); opacity: 0; } 100% { transform: rotate(-14deg) scale(1); opacity: .85; } }
 
 /* ---------- 营火 ---------- */
-.camp { padding: 0; overflow: hidden; }
-.camp-scene { position: relative; height: 150px; border-radius: 16px 16px 0 0; overflow: hidden; }
+.camp { padding: 0; }
+.camp-scene { position: relative; height: clamp(150px, 30vw, 220px); border-radius: 16px 16px 0 0; overflow: hidden; }
 .camp-scene svg { width: 100%; height: 100%; display: block; }
 .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flame .5s ease-in-out infinite alternate; }
 .flame.f2 { animation-duration: .38s; animation-delay: -.2s; }
@@ -297,8 +297,8 @@ input:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px r
 .seal { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff6b6b, #a3172b); color: #ffe; font-size: .7rem; vertical-align: -5px; box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
 
 /* ---------- 行囊 / 装备 ---------- */
-.armory { padding: 0; overflow: hidden; }
-.arm-stage { position: relative; display: grid; grid-template-columns: 1fr 1.5fr 1fr; align-items: center; gap: 6px; padding: 34px 12px 10px;
+.armory { padding: 0; }
+.arm-stage { border-radius: 16px 16px 0 0; overflow: hidden; position: relative; display: grid; grid-template-columns: 1fr 1.5fr 1fr; align-items: center; gap: 6px; padding: 34px 12px 10px;
   background: radial-gradient(60% 50% at 50% 70%, rgba(255, 200, 120, .35), transparent 70%), radial-gradient(90% 70% at 50% 20%, #4a3a7a, #251d45 70%); }
 .arm-stage::before { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Ccircle cx='10' cy='12' r='1' fill='%23fff' opacity='.5'/%3E%3Ccircle cx='44' cy='30' r='.8' fill='%23fff' opacity='.4'/%3E%3Ccircle cx='26' cy='50' r='1.2' fill='%23ffe9a6' opacity='.5'/%3E%3C/svg%3E"); opacity: .7; }
 .arm-col { position: relative; display: grid; gap: 12px; justify-items: center; }
@@ -696,7 +696,7 @@ var G = window.GAME;
 // ---------- 常量 ----------
 var XP_FULL = 20, XP_MINI = 8, XP_REST = 3, HP_MUL = 10;
 var ENERGY = {
-  high: { icon: '⚡', label: '斗志满满', desc: '强敌 ★★★', hp: 60, rank: '★★★ 强敌', aura: '#ff8a3d', chest: 3,
+  high: { icon: '⚡', label: '斗志满满', desc: '强敌 · 好掉落', hp: 60, rank: '★★★ 强敌', aura: '#ff8a3d', chest: 3,
           tip: '今天的你火力全开！挑战全力出击，但记得留点体力给明天。' },
   mid:  { icon: '🌤️', label: '平稳前行', desc: '中级 ★★', hp: 35, rank: '★★ 中级', aura: '#7cc4ff', chest: 2,
           tip: '稳稳推进的一天。全力和小试混着来，节奏比强度重要。' },
@@ -886,7 +886,30 @@ function streak() {
   while (dayXp(data.days[k]) > 0) { n++; k = addDays(k, -1); }
   return n;
 }
-function killed(d) { return !!(d && d.energy && ENERGY[d.energy] && dayXp(d) >= ENERGY[d.energy].hp); }
+// ---- 战斗数值 ----
+// 怪物血量 = 状态基础血量 × 10 × 评级倍率（召唤那一刻定下来，存在 d.mhp）
+// 每一击伤害 = 能量 × 10 × 装备倍率（1 + 装备攻击/150）×（暴击时 1 + 暴伤）
+// 设计目标：S 级 + 顶级装备，强敌约需 100 能量（≈5 个全力出击），也就是一整天高强度
+var RANK_HP = [1, 1.25, 1.5, 1.8, 2.2, 2.7, 3.4];
+var TIER_LUCK = { low: 0, mid: 5, high: 12 };
+function rankIdx(lv) { var i = 0; RANKS.forEach(function (x, j) { if (lv >= x.min) i = j; }); return i; }
+function curRank() { return rankIdx(levelInfo(totalXp()).lv); }
+function monMaxHp(d) { return d && d.energy ? (d.mhp || ENERGY[d.energy].hp * HP_MUL) : 0; }
+function gearMult(st) { st = st || heroStats(); var lv = levelInfo(totalXp()).lv; return 1 + Math.max(0, st.atk - (8 + lv * 2)) / 150; }
+function dayDmg(d) {
+  if (!d) return 0;
+  var x = 0, m = d.dmg || {}, k;
+  for (k in d.done) x += m[k] != null ? m[k] : (d.done[k] === 'full' ? XP_FULL : XP_MINI) * HP_MUL;
+  (d.rests || []).forEach(function (r) { x += m['r:' + r] != null ? m['r:' + r] : XP_REST * HP_MUL; });
+  return x;
+}
+function monLeft(d) { return Math.max(0, monMaxHp(d) - dayDmg(d)); }
+function rollHit(energy) {
+  var st = heroStats(), crit = Math.random() * 100 < st.crit;
+  return { dmg: Math.round(energy * HP_MUL * gearMult(st) * (crit ? 1 + st.critd / 100 : 1)), crit: crit };
+}
+function recordHit(d, key, energy) { var h = rollHit(energy); if (!d.dmg) d.dmg = {}; d.dmg[key] = h.dmg; return h; }
+function killed(d) { return !!(d && d.energy && ENERGY[d.energy] && dayDmg(d) >= monMaxHp(d)); }
 function kills() { var n = 0; for (var k in data.days) if (killed(data.days[k])) n++; return n; }
 function activeDays() { var n = 0; for (var k in data.days) if (dayXp(data.days[k]) > 0) n++; return n; }
 function monOf(k, d) { return d && d.energy ? G.genMonster(k, d.energy) : null; }
@@ -898,16 +921,18 @@ function eqItems() { var h = hero(), o = {}; G.SLOT_KEYS.forEach(function (s) { 
 function isEquipped(it) { return hero().eq[it.s] === it.id; }
 function pendingChests() { return Object.keys(data.days).sort().filter(function (k) { return killed(data.days[k]) && !data.days[k].loot; }); }
 function heroStats() {
-  var lv = levelInfo(totalXp()).lv, st = { atk: 10 + lv * 3, hp: 200 + lv * 40, def: 8 + lv * 2, crit: 5, critd: 50, spd: 100, luck: 0 };
+  var lv = levelInfo(totalXp()).lv, st = { atk: 8 + lv * 2, hp: 80 + lv * 20, def: 5 + lv, crit: 8, critd: 50, spd: 10, luck: 0 };
   var eq = eqItems();
   G.SLOT_KEYS.forEach(function (s) { var it = eq[s]; if (!it) return; st[it.main.k] += it.main.v; it.subs.forEach(function (x) { st[x.k] += x.v; }); });
   return st;
 }
-function powerOf(st) { var p = 0; for (var k in st) p += st[k] * G.STATS[k].pw; return Math.round(p); }
+// 战力 = 等级底子 + 身上装备，裸装的新手只有几十点，越穿越高
+function powerOf() { var eq = eqItems(), p = levelInfo(totalXp()).lv * 20; G.SLOT_KEYS.forEach(function (s) { p += G.itemPower(eq[s]); }); return p; }
 function rollLoot(k) {
   var d = data.days[k], mon = monOf(k, d), st = heroStats();
-  var n = allItems().length;
-  return G.genItem(k, { id: k, luck: st.luck + Math.min(10, streak()), minR: (n + 1) % 10 === 0 ? 3 : 0, lv: levelInfo(totalXp()).lv, from: mon ? mon.name : '' });
+  var n = allItems().length, bonus = (TIER_LUCK[d.energy] || 0) + (d.mrk || 0) * 2; // 越强的怪，掉落越好
+  // 纯随机：每次开箱都换一颗种子，开出来就存进当天记录、跟着同步，所以各设备看到的还是同一件
+  return G.genItem(k, { id: k, salt: Math.random().toString(36).slice(2) + Date.now().toString(36), luck: st.luck + Math.min(10, streak()) + bonus, minR: (n + 1) % 10 === 0 ? 3 : 0, lv: levelInfo(totalXp()).lv, from: mon ? mon.name : '' });
 }
 var seen = (function () { try { return JSON.parse(lsGet(LS_SEEN)) || {}; } catch (e) { return {}; } })();
 function markSeen(id) { if (!seen[id]) { seen[id] = 1; lsSet(LS_SEEN, JSON.stringify(seen)); } }
@@ -1001,12 +1026,12 @@ function renderBattle(anim) {
   $('stanceChip').style.setProperty('--ac', e.aura);
   $('stanceChip').innerHTML = e.icon + ' ' + e.label + ' · 更换';
   $('portal').classList.add('hide');
-  var left = Math.max(0, e.hp - xp), dead = left === 0, lv = levelInfo(totalXp()).lv;
+  var max = monMaxHp(d), left = monLeft(d), dead = left === 0, lv = levelInfo(totalXp()).lv;
   $('mplate').classList.remove('hide');
   $('monName').textContent = mon.name;
-  $('monTier').textContent = e.rank + ' · Lv.' + (lv + { low: 0, mid: 2, high: 5 }[d.energy]);
-  $('monHp').textContent = dead ? '已讨伐' : 'HP ' + left * HP_MUL + ' / ' + e.hp * HP_MUL;
-  var pct = left / e.hp * 100;
+  $('monTier').textContent = e.rank + ' · ' + RANKS[d.mrk || 0].l + ' 级 Lv.' + (lv + { low: 0, mid: 2, high: 5 }[d.energy]);
+  $('monHp').textContent = dead ? '已讨伐' : 'HP ' + left + ' / ' + max;
+  var pct = left / max * 100;
   $('hpBar').style.width = pct + '%'; $('hpGhost').style.width = pct + '%';
   var mk = k + d.energy;
   if (!dead) {
@@ -1052,7 +1077,7 @@ function renderQuests() {
 }
 
 function campSVG() {
-  var r = G.rng('camp'), s = '<svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="cpsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1638"/><stop offset="1" stop-color="#3a2c5e"/></linearGradient><radialGradient id="cpglow"><stop offset="0" stop-color="#ffb35c" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a3d" stop-opacity="0"/></radialGradient></defs>';
+  var r = G.rng('camp'), s = '<svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="cpsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1638"/><stop offset="1" stop-color="#3a2c5e"/></linearGradient><radialGradient id="cpglow"><stop offset="0" stop-color="#ffb35c" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a3d" stop-opacity="0"/></radialGradient></defs>';
   s += '<rect width="400" height="150" fill="url(#cpsky)"/>';
   for (var i = 0; i < 40; i++) s += '<circle class="star" style="animation-delay:-' + (r() * 3).toFixed(1) + 's" cx="' + (r() * 400).toFixed(0) + '" cy="' + (r() * 80).toFixed(0) + '" r="' + (.5 + r()).toFixed(1) + '" fill="#fff"/>';
   s += '<circle cx="70" cy="34" r="11" fill="#fff6dc"/><circle cx="75" cy="30" r="10" fill="#141c40"/>';
@@ -1099,7 +1124,7 @@ function renderBag() {
   $('armPower').textContent = powerOf(st);
   $('statGrid').innerHTML = ['atk', 'hp', 'def', 'spd', 'crit', 'critd', 'luck'].map(function (k) {
     return '<div><span>' + G.STATS[k].n + '</span><b>' + G.statText(k, Math.round(st[k] * 10) / 10) + '</b></div>';
-  }).join('') + '<div><span>连续加成</span><b>+' + Math.min(10, streak()) + '</b></div>';
+  }).join('') + '<div><span>伤害倍率</span><b>×' + gearMult(st).toFixed(2) + '</b></div>';
   $('hairs').innerHTML = '<span class="muted">发色</span>' + G.HAIRS.map(function (c) { return '<button data-hair="' + c + '" class="' + (h.hair === c ? 'on' : '') + '" style="background:' + c + '" title="换发色"></button>'; }).join('');
   var pend = pendingChests();
   $('pending').classList.toggle('hide', !pend.length);
@@ -1216,7 +1241,7 @@ function renderArchive() {
   var html = ['一', '二', '三', '四', '五', '六', '日'].map(function (w) { return '<div class="wd">' + w + '</div>'; }).join('');
   for (var k = start; k <= t; k = addDays(k, 1)) {
     var d = data.days[k], xp = dayXp(d), lvl = 0;
-    if (xp > 0) { var hp = d.energy ? ENERGY[d.energy].hp : 35; lvl = xp >= hp ? 3 : xp >= hp / 2 ? 2 : 1; }
+    if (xp > 0) lvl = killed(d) ? 3 : d.energy ? (dayDmg(d) >= monMaxHp(d) / 2 ? 2 : 1) : (xp >= 18 ? 2 : 1);
     var lt = d && d.loot ? '<i class="lt" style="--rc:' + G.RARITY[d.loot.r].c + '"></i>' : killed(d) ? '<i class="lt closed"></i>' : '';
     html += '<button class="day l' + lvl + (k === t ? ' today' : '') + (k === selDay ? ' sel' : '') + '" data-d="' + k + '" title="' + k + ' · ' + xp + ' 能量">' + (+k.slice(8)) + lt + '</button>';
   }
@@ -1231,7 +1256,7 @@ function showDay(k) {
   var extra = Object.keys(d.done).filter(function (id) { return !data.quests.some(function (q) { return q.id === id; }); }).length;
   if (extra) done.push(extra + ' 张已撤下的委托');
   var mini = '';
-  if (mon) mini = '<div class="mini"><div class="mon">' + G.monsterSVG(mon) + '</div><div><b style="font-size:.95rem">' + esc(mon.name) + '</b><br><span class="k">' + esc(G.BIOMES[G.biomeOf(k)].n) + ' · ' + (killed(d) ? '🏆 已讨伐' : '还剩 ' + (e.hp - xp) * HP_MUL + ' HP') + '</span></div>' +
+  if (mon) mini = '<div class="mini"><div class="mon">' + G.monsterSVG(mon) + '</div><div><b style="font-size:.95rem">' + esc(mon.name) + '</b><br><span class="k">' + esc(G.BIOMES[G.biomeOf(k)].n) + ' · ' + (killed(d) ? '🏆 已讨伐' : '还剩 ' + monLeft(d) + ' HP') + '</span></div>' +
     (d.loot ? '<button data-item="' + k + '" style="margin-left:auto">' + chestTile(d.loot) + '</button>' : killed(d) ? '<button data-open="' + k + '" class="btn" style="margin-left:auto;padding:6px 12px">开宝箱</button>' : '') + '</div>';
   $('dayDetail').innerHTML =
     '<b>' + k + '</b>' + (e ? '  ' + e.icon + ' ' + e.label : '') + '  · ' + xp + ' 能量' + mini +
@@ -1293,15 +1318,17 @@ function onKill() {
 
 function attack(btn, kind) {
   var d = day(today()), e = d.energy ? ENERGY[d.energy] : null;
-  var before = { left: e ? Math.max(0, e.hp - dayXp(d)) : null, lv: levelInfo(totalXp()).lv };
+  var before = { left: e ? monLeft(d) : null, lv: levelInfo(totalXp()).lv };
   var id = btn.dataset.q;
-  d.done[id] = kind; touch(today());
   var gain = kind === 'full' ? XP_FULL : XP_MINI;
-  var after = { left: e ? Math.max(0, e.hp - dayXp(d)) : null, lv: levelInfo(totalXp()).lv };
+  d.done[id] = kind;
+  var hit = recordHit(d, id, gain);
+  touch(today());
+  var after = { left: e ? monLeft(d) : null, lv: levelInfo(totalXp()).lv };
   var bo = center(btn); burst(bo.x, bo.y, { n: 14, speed: 4, size: 4, up: true });
   sfx('click');
   var target = e && before.left > 0 ? $('scMon') : null;
-  var crit = kind === 'full' || Math.random() * 100 < heroStats().crit;
+  var crit = hit.crit, heavy = crit || kind === 'full';
   function land() {
     renderQuests(); renderPlayer();
     if (target) {
@@ -1310,11 +1337,12 @@ function attack(btn, kind) {
         var m = $('scMon'); restart(m, 'hit');
         var mc = center(m);
         slashFx();
-        if (crit) { sfx('crit'); buzz([30, 30, 80]); shake(true); burst(mc.x, mc.y, { n: 40, speed: 9, size: 6 }); floatText('-' + gain * HP_MUL, 'crit', true); }
-        else { sfx('hit'); buzz(30); shake(false); burst(mc.x, mc.y, { n: 22, speed: 6, colors: ['#fff', '#ffb3bb', '#e0384b'] }); floatText('-' + gain * HP_MUL, '', true); }
+        if (heavy) { sfx('crit'); buzz([30, 30, 80]); shake(true); burst(mc.x, mc.y, { n: crit ? 50 : 34, speed: 9, size: 6 }); }
+        else { sfx('hit'); buzz(30); shake(false); burst(mc.x, mc.y, { n: 22, speed: 6, colors: ['#fff', '#ffb3bb', '#e0384b'] }); }
+        floatText('-' + hit.dmg, crit ? 'crit' : '', true);
         renderBattle(after.left === 0 ? 'kill' : null);
         if (after.left === 0) onKill();
-        else setLog(pick(LINES[kind]) + '（还剩 ' + after.left * HP_MUL + ' HP）');
+        else setLog((crit ? '✨ 暴击！' : '') + pick(LINES[kind]) + '（还剩 ' + after.left + ' HP）');
       }, REDUCED ? 0 : 180);
     } else {
       renderBattle();
@@ -1352,11 +1380,12 @@ $('stances').addEventListener('click', function (ev) {
   var d = day(today()), was = d.energy, k = b.dataset.e;
   chooserOpen = false;
   if (was === k) { renderBattle(); return; }
-  d.energy = k; touch(today());
-  var e = ENERGY[k], left = Math.max(0, e.hp - dayXp(d));
+  var wasKilled = killed(d);
+  d.energy = k; d.mhp = Math.round(ENERGY[k].hp * HP_MUL * RANK_HP[curRank()]); d.mrk = curRank(); touch(today());
+  var e = ENERGY[k], left = monLeft(d);
   sfx('summon'); buzz(40);
   var c = center(b); burst(c.x, c.y, { n: 18, speed: 5, colors: [e.aura, '#fff'] });
-  if (!left && !killed({ energy: was, done: d.done, rests: d.rests })) { battleState = 'alive'; renderToday('kill'); onKill(); return; }
+  if (!left && !wasKilled) { battleState = 'alive'; renderToday('kill'); onKill(); return; }
   battleState = left ? battleState : 'dead';
   renderToday(left ? 'enter' : 'refresh');
   var mon = monOf(today(), d);
@@ -1373,7 +1402,7 @@ $('quests').addEventListener('click', function (ev) {
   var d = day(today()), id = b.dataset.q, k = b.dataset.k;
   if (d.done[id] === k) {
     var lvBefore = levelInfo(totalXp()).lv;
-    delete d.done[id]; touch(today()); sfx('undo'); renderToday(); setLog(pick(LINES.undo));
+    delete d.done[id]; if (d.dmg) delete d.dmg[id]; touch(today()); sfx('undo'); renderToday(); setLog(pick(LINES.undo));
     if (levelInfo(totalXp()).lv < lvBefore) toast('等级回到了 Lv.' + levelInfo(totalXp()).lv);
     return;
   }
@@ -1382,12 +1411,12 @@ $('quests').addEventListener('click', function (ev) {
 $('rests').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
   var d = day(today()), r = b.dataset.r, i = d.rests.indexOf(r), lvBefore = levelInfo(totalXp()).lv;
-  if (i >= 0) { d.rests.splice(i, 1); touch(today()); sfx('undo'); renderToday(); return; }
-  var e = d.energy ? ENERGY[d.energy] : null, leftBefore = e ? Math.max(0, e.hp - dayXp(d)) : null;
-  d.rests.push(r); touch(today());
+  if (i >= 0) { d.rests.splice(i, 1); if (d.dmg) delete d.dmg['r:' + r]; touch(today()); sfx('undo'); renderToday(); return; }
+  var e = d.energy ? ENERGY[d.energy] : null, leftBefore = e ? monLeft(d) : null;
+  d.rests.push(r); recordHit(d, 'r:' + r, XP_REST); touch(today());
   var c = center(b); burst(c.x, c.y, { n: 20, speed: 4, up: true, g: -.02, colors: ['#46d99a', '#b7ffd9', '#fff', '#ffcf5a'] });
   sfx('heal'); buzz(20);
-  var leftAfter = e ? Math.max(0, e.hp - dayXp(d)) : null, kill = e && leftBefore > 0 && leftAfter === 0;
+  var leftAfter = e ? monLeft(d) : null, kill = e && leftBefore > 0 && leftAfter === 0;
   renderToday(kill ? 'kill' : null);
   if (kill) onKill(); else setLog(pick(LINES.rest));
   floatText('+' + XP_REST, 'heal');
@@ -1568,7 +1597,7 @@ function journalText(k) {
   return '# ' + k + ' · 冒险手记\n\n' +
     '- 地区：' + G.BIOMES[G.biomeOf(k)].n + '\n' +
     '- 状态：' + (e ? e.icon + ' ' + e.label : '未选择') + '\n' +
-    '- 获得能量：' + dayXp(d) + (e ? (dayXp(d) >= e.hp ? '（🏆 讨伐' + mon.name + '）' : '（' + mon.name + '还剩 ' + (e.hp - dayXp(d)) * HP_MUL + ' HP）') : '') + '\n' +
+    '- 获得能量：' + dayXp(d) + (e ? (killed(d) ? '（🏆 讨伐' + mon.name + '）' : '（' + mon.name + '还剩 ' + monLeft(d) + ' HP）') : '') + '\n' +
     '- 完成委托：' + (done.join('、') || '无') + '\n' +
     '- 营火休憩：' + (d.rests.join('、') || '无') + '\n' +
     (d.loot ? '- 战利品：' + d.loot.name + '（' + G.RARITY[d.loot.r].n + '）\n' : '') + '\n' +
