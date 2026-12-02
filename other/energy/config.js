@@ -6,5 +6,5 @@ window.ENERGY_CONFIG = {
   owner: "aplainjane",
   repo: "energy_home",
   branch: "main",
-  vault: {"v":1,"it":310000,"s":"p7zp/W9dd/8W/ZcEsWFV+A==","i":"BoPHiiqogQEx0AYY","c":"GP0oQahIdnxuJCiDd1QkAbnen6TJqzVxAFki8Cm0DYnA4ZRkO7D3y783m5fnQjwRwIRX5ycxoWpHfDFEVKSy2nTvBgU8L4srl7cDZhgBaR4zdjT3FXC0ktW6XST/LypO4USYEWWB9awCb8CeWA=="}
+  vault: {"v":1,"it":310000,"s":"MPudNuSBY2uT+qVmw4W0EA==","i":"SQKWy84Pzp4zW5jD","c":"nvy5lZLMWSm4aYg3jJPUf/2zp9fIv+acjdi/UhqeQ2jkR1K5hFkWfVBRO13apo7qtid/fqq6d0zxhWSt1Sq+F2uIF8zArpIHT4tkpuXc4/3MuixiINvYuoEgkL97QqCwO0C9kmEW/b+feWA0vg=="}
 };
