@@ -2,226 +2,406 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>能量冒险</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>冒险者公会</title>
 <meta name="robots" content="noindex">
-<script>
-  // 跟随博客 Butterfly 主题的深浅色设置
-  (function () {
-    try {
-      var raw = localStorage.getItem('theme');
-      var v = raw && (raw.charAt(0) === '{' ? JSON.parse(raw).value : raw);
-      if (v === 'dark' || v === 'light') document.documentElement.setAttribute('data-theme', v);
-    } catch (e) {}
-  })();
-</script>
+<meta name="theme-color" content="#120f1f">
 <style>
 :root {
-  --bg: #f4f1ea; --card: #ffffff; --ink: #2b2a33; --muted: #7a7684; --line: #e6e1d6;
-  --accent: #6c5ce7; --accent-soft: #ece9ff; --good: #2e9e6b; --good-soft: #e2f5ec;
-  --warn: #e17055; --hp: #e5484d; --hp-bg: #f6dfe0; --xp: #f5a524; --xp-bg: #f8ecd2;
-  --shadow: 0 2px 12px rgba(40, 30, 60, .07);
+  --night: #0e0b18; --night2: #1a1430; --panel: #221b35; --panel2: #191428;
+  --gold: #f4c75b; --gold2: #d39a2c; --gold-dim: rgba(244, 199, 91, .28);
+  --parch: #f2e3c0; --parch2: #e3cc98; --ink: #3b2814; --ink-soft: #7a5f3c;
+  --text: #f6eedb; --muted: #b5a789; --blood: #e0384b; --blood-bg: #3a1620;
+  --emerald: #46d99a; --ember: #ff8a3d; --sky: #7cc4ff; --violet: #a98bff;
+  --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #17161c; --card: #222129; --ink: #ecebf2; --muted: #9b98a8; --line: #34323d;
-    --accent: #9d8cff; --accent-soft: #2e2a4a; --good: #4cc38a; --good-soft: #1d3a2d;
-    --hp: #ff6b70; --hp-bg: #3e2426; --xp: #ffb84d; --xp-bg: #3b3020; --shadow: none;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #17161c; --card: #222129; --ink: #ecebf2; --muted: #9b98a8; --line: #34323d;
-  --accent: #9d8cff; --accent-soft: #2e2a4a; --good: #4cc38a; --good-soft: #1d3a2d;
-  --hp: #ff6b70; --hp-bg: #3e2426; --xp: #ffb84d; --xp-bg: #3b3020; --shadow: none;
-}
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: var(--night); }
 body {
-  margin: 0; background: var(--bg); color: var(--ink);
-  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  margin: 0; min-height: 100vh; color: var(--text); font: 15px/1.6 var(--sans);
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(255, 138, 61, .16), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(169, 139, 255, .14), transparent 60%),
+    radial-gradient(800px 600px at 50% 120%, rgba(244, 199, 91, .10), transparent 60%),
+    linear-gradient(180deg, var(--night2), var(--night) 70%);
+  background-attachment: fixed; overflow-x: hidden;
 }
-.wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px 64px; }
-a { color: var(--accent); text-decoration: none; }
-button { font: inherit; color: inherit; cursor: pointer; }
-input, textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 100%; }
-textarea { min-height: 110px; resize: vertical; }
-.top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
-.top h1 { font-size: 1.25rem; margin: 0; flex: 1; }
-.pill { font-size: .78rem; padding: 4px 10px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
-.pill.ok { color: var(--good); border-color: var(--good); }
-.pill.err { color: var(--warn); border-color: var(--warn); }
-.icon-btn { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow); }
-.player { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: center; }
-.lv { grid-row: span 2; width: 58px; height: 58px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; text-align: center; line-height: 1.1; font-weight: 700; }
-.lv small { display: block; font-size: .7rem; font-weight: 500; }
-.stats { display: flex; gap: 14px; flex-wrap: wrap; font-size: .88rem; color: var(--muted); }
-.stats b { color: var(--ink); }
-.bar { height: 10px; border-radius: 99px; overflow: hidden; }
-.bar > i { display: block; height: 100%; border-radius: 99px; transition: width .5s ease; }
-.bar.xp { background: var(--xp-bg); } .bar.xp > i { background: var(--xp); }
-.bar.hp { background: var(--hp-bg); height: 14px; } .bar.hp > i { background: var(--hp); }
-.tabs { display: flex; gap: 6px; margin-bottom: 14px; }
-.tabs button { flex: 1; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 8px; }
-.tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
-h2 { font-size: 1rem; margin: 0 0 10px; }
-.muted { color: var(--muted); font-size: .88rem; }
-.energy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.energy button { border: 2px solid var(--line); background: var(--bg); border-radius: 14px; padding: 10px 6px; text-align: center; }
-.energy button b { display: block; font-size: 1.4rem; }
-.energy button span { font-size: .78rem; color: var(--muted); }
-.energy button.on { border-color: var(--accent); background: var(--accent-soft); }
-.boss { display: flex; gap: 14px; align-items: center; }
-.boss .face { font-size: 3rem; line-height: 1; }
-.boss .face.hit { animation: hit .35s; }
-.boss .face.dead { filter: grayscale(1); opacity: .5; }
-@keyframes hit { 0%,100% { transform: none } 25% { transform: translateX(-8px) rotate(-8deg) } 75% { transform: translateX(8px) rotate(8deg) } }
-.boss .info { flex: 1; min-width: 0; }
-.boss .name { font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
-.win { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--good-soft); color: var(--good); font-weight: 600; }
-.quest { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
-.quest:first-of-type { border-top: 0; }
-.quest .qi { font-size: 1.5rem; width: 34px; text-align: center; }
-.quest .qn { flex: 1; min-width: 0; font-weight: 600; }
-.quest .qn small { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
-.qbtns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.qb { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 5px 10px; font-size: .82rem; white-space: nowrap; }
-.qb.hint { border-color: var(--accent); }
-.qb.done { background: var(--good); border-color: var(--good); color: #fff; }
-.qb[disabled] { opacity: .35; cursor: default; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { border: 1px solid var(--line); background: var(--bg); border-radius: 99px; padding: 5px 12px; font-size: .85rem; }
-.chip.done { background: var(--good-soft); border-color: var(--good); color: var(--good); }
-.row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
-.btn { border: 0; background: var(--accent); color: #fff; border-radius: 10px; padding: 8px 16px; font-weight: 600; }
-.btn.ghost { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
-.btn.danger { background: var(--warn); }
-.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.day { aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-size: .72rem; display: grid; place-items: center; color: var(--muted); padding: 0; }
-.day.l1 { background: color-mix(in srgb, var(--good) 25%, var(--bg)); color: var(--ink); }
-.day.l2 { background: color-mix(in srgb, var(--good) 50%, var(--bg)); color: var(--ink); }
-.day.l3 { background: var(--good); color: #fff; }
-.day.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
-.day.today { font-weight: 700; }
-.detail { margin-top: 14px; white-space: pre-wrap; }
-.qedit { display: grid; grid-template-columns: 52px 1fr; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
-.qedit:first-of-type { border-top: 0; }
-.qedit .full { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(80px); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 99px; transition: transform .3s; font-size: .9rem; z-index: 9; max-width: calc(100% - 32px); text-align: center; }
-.toast.show { transform: translateX(-50%) translateY(0); }
+body::before { /* 星空 */
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .55;
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 120px 80px, #ffe9b0, transparent),
+    radial-gradient(1.5px 1.5px at 200px 150px, #fff, transparent), radial-gradient(1px 1px at 300px 40px, #cfd8ff, transparent),
+    radial-gradient(1px 1px at 380px 210px, #fff, transparent), radial-gradient(1.5px 1.5px at 60px 260px, #ffe9b0, transparent);
+  background-size: 420px 300px; animation: twinkle 6s ease-in-out infinite alternate;
+}
+@keyframes twinkle { to { opacity: .25; } }
+a { color: var(--gold); text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+input, textarea {
+  font: inherit; color: var(--text); background: rgba(0, 0, 0, .3); border: 1px solid var(--gold-dim);
+  border-radius: 10px; padding: 9px 12px; width: 100%; outline: none; transition: border-color .2s, box-shadow .2s;
+}
+input:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(244, 199, 91, .15); }
+.wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 14px 16px 80px; }
+.wrap.shake { animation: shake .4s cubic-bezier(.36, .07, .19, .97); }
+.wrap.shake-big { animation: shake .6s cubic-bezier(.36, .07, .19, .97); }
+@keyframes shake { 10%, 90% { transform: translate(-2px, 1px) } 20%, 80% { transform: translate(4px, -2px) } 30%, 50%, 70% { transform: translate(-6px, 2px) } 40%, 60% { transform: translate(6px, -1px) } }
 .hide { display: none !important; }
-label.f { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
-code, .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; word-break: break-all; }
+
+/* ---------- 顶栏 ---------- */
+.top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.top .back { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, .05); border: 1px solid var(--gold-dim); color: var(--gold); }
+.crest { flex: 1; text-align: center; line-height: 1.15; }
+.crest h1 {
+  margin: 0; font: 900 1.7rem/1.2 var(--serif); letter-spacing: .25em; padding-left: .25em;
+  background: linear-gradient(180deg, #fff6d6, var(--gold) 45%, var(--gold2)); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .5)) drop-shadow(0 0 18px rgba(244, 199, 91, .35));
+}
+.crest small { font-size: .66rem; letter-spacing: .4em; color: var(--muted); }
+.pill { font-size: .72rem; padding: 4px 10px; border-radius: 99px; background: rgba(0, 0, 0, .3); border: 1px solid var(--gold-dim); color: var(--muted); white-space: nowrap; }
+.pill.ok { color: var(--emerald); border-color: rgba(70, 217, 154, .5); }
+.pill.err { color: var(--blood); border-color: var(--blood); }
+.icon-btn { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, .05); border: 1px solid var(--gold-dim); }
+.top-right { display: flex; gap: 6px; align-items: center; }
+
+/* ---------- 面板 ---------- */
+.panel {
+  position: relative; border-radius: 18px; padding: 18px; margin-bottom: 16px;
+  background: linear-gradient(160deg, rgba(48, 38, 76, .92), rgba(25, 20, 40, .95));
+  border: 1px solid var(--gold-dim);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.panel::before, .panel::after { /* 金色包角 */
+  content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--gold); opacity: .7; pointer-events: none;
+}
+.panel::before { top: 6px; left: 6px; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
+.panel::after { bottom: 6px; right: 6px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
+.ptitle { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font: 700 1.05rem var(--serif); color: var(--gold); letter-spacing: .08em; }
+.ptitle::before { content: "◆"; font-size: .7rem; }
+.ptitle .sub { font: 400 .78rem var(--sans); color: var(--muted); letter-spacing: 0; }
+.muted { color: var(--muted); font-size: .86rem; }
+
+/* ---------- 冒险者执照 ---------- */
+.license { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
+.rank {
+  width: 76px; height: 86px; display: grid; place-items: center; position: relative;
+  clip-path: polygon(50% 0, 100% 18%, 100% 72%, 50% 100%, 0 72%, 0 18%);
+  background: linear-gradient(160deg, var(--rk1, #c9c2b3), var(--rk2, #6f6a60));
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .25);
+}
+.rank b { font: 900 2.2rem/1 var(--serif); color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 12px rgba(255, 255, 255, .5); }
+.rank i { position: absolute; bottom: 12px; font-style: normal; font-size: .62rem; letter-spacing: .1em; color: rgba(255, 255, 255, .9); }
+.rank-wrap { filter: drop-shadow(0 6px 14px var(--rkglow, rgba(255, 255, 255, .15))); }
+.who .title { font: 700 1.1rem var(--serif); }
+.who .title em { font-style: normal; color: var(--gold); margin-left: 6px; font-size: .9rem; }
+.xpbar { height: 12px; border-radius: 99px; background: rgba(0, 0, 0, .45); border: 1px solid rgba(244, 199, 91, .25); overflow: hidden; margin: 8px 0 4px; position: relative; }
+.xpbar i {
+  display: block; height: 100%; border-radius: 99px; transition: width .8s cubic-bezier(.2, .9, .3, 1.2);
+  background: linear-gradient(90deg, var(--gold2), var(--gold), #fff3c4); position: relative; overflow: hidden;
+}
+.xpbar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .7) 50%, transparent 70%); transform: translateX(-100%); animation: sheen 2.6s ease-in-out infinite; }
+@keyframes sheen { 60%, 100% { transform: translateX(100%); } }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.stat { min-width: 0; padding: 6px 8px; border-radius: 10px; background: rgba(0, 0, 0, .25); border: 1px solid rgba(255, 255, 255, .06); }
+.stat > span { display: block; font-size: .7rem; color: var(--muted); white-space: nowrap; }
+.stat b { font: 700 1.15rem var(--serif); white-space: nowrap; }
+.stat.pop b { animation: pop .5s; display: inline-block; }
+@keyframes pop { 40% { transform: scale(1.5); color: var(--gold); } }
+
+/* ---------- 标签页 ---------- */
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px; position: sticky; top: 0; z-index: 5; padding: 8px 0; background: linear-gradient(var(--night2) 70%, transparent); }
+.tabs button { padding: 9px 4px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(244, 199, 91, .18); color: var(--muted); font-size: .88rem; transition: all .2s; }
+.tabs button .ti { display: block; font-size: 1.15rem; line-height: 1.2; }
+.tabs button.on { color: #2b1b07; background: linear-gradient(180deg, #ffe39a, var(--gold) 50%, var(--gold2)); border-color: var(--gold); box-shadow: 0 4px 16px rgba(244, 199, 91, .3); font-weight: 700; }
+
+/* ---------- 今日状态 ---------- */
+.energy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ecard {
+  position: relative; padding: 14px 8px 12px; border-radius: 14px; text-align: center; overflow: hidden;
+  background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .08); transition: transform .2s, border-color .2s, box-shadow .2s;
+}
+.ecard:hover { transform: translateY(-3px); }
+.ecard:active { transform: scale(.96); }
+.ecard .ei { font-size: 2rem; display: block; transition: transform .3s; }
+.ecard b { display: block; font: 700 .98rem var(--serif); margin-top: 2px; }
+.ecard span { font-size: .72rem; color: var(--muted); }
+.ecard.on { border-color: var(--ec); box-shadow: 0 0 0 1px var(--ec), 0 0 24px color-mix(in srgb, var(--ec) 45%, transparent); background: color-mix(in srgb, var(--ec) 14%, rgba(0, 0, 0, .3)); }
+.ecard.on .ei { transform: scale(1.18); animation: bob 2s ease-in-out infinite; }
+.ecard[data-e="high"] { --ec: var(--ember); } .ecard[data-e="mid"] { --ec: var(--sky); } .ecard[data-e="low"] { --ec: var(--violet); }
+.tip { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(244, 199, 91, .07); border-left: 3px solid var(--gold); font-size: .88rem; color: #e9dcbb; }
+
+/* ---------- 战斗场 ---------- */
+.arena {
+  position: relative; overflow: hidden; padding: 18px 18px 16px; min-height: 280px;
+  background:
+    radial-gradient(260px 140px at 50% 72%, rgba(0, 0, 0, .55), transparent 70%),
+    radial-gradient(420px 260px at 50% 35%, color-mix(in srgb, var(--aura, #a98bff) 35%, transparent), transparent 70%),
+    linear-gradient(180deg, rgba(40, 30, 70, .95), rgba(20, 14, 32, .98));
+}
+.arena .rays { position: absolute; left: 50%; top: 40%; width: 700px; height: 700px; margin: -350px 0 0 -350px; pointer-events: none; opacity: 0; transition: opacity .6s;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 224, 140, .22) 0 8deg, transparent 8deg 22deg); animation: spin 18s linear infinite; mask: radial-gradient(circle, #000 10%, transparent 65%); -webkit-mask: radial-gradient(circle, #000 10%, transparent 65%); }
+.arena.won .rays { opacity: 1; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.plate { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.plate .bn { font: 900 1.15rem var(--serif); letter-spacing: .06em; }
+.plate .bn small { display: block; font: 400 .7rem var(--sans); color: var(--muted); letter-spacing: .1em; }
+.plate .hpn { font: 700 .95rem var(--serif); color: #ffb3bb; font-variant-numeric: tabular-nums; }
+.hpbar { position: relative; height: 16px; border-radius: 6px; background: var(--blood-bg); border: 1px solid rgba(255, 255, 255, .15); overflow: hidden; margin-top: 8px; }
+.hpbar .ghost { position: absolute; inset: 0 auto 0 0; background: #fff2c8; transition: width .9s ease .35s; }
+.hpbar .front { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #ff7a86, var(--blood) 60%, #9b1730); transition: width .25s ease-out; }
+.hpbar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 18px, rgba(0, 0, 0, .25) 18px 20px); }
+.stage { position: relative; height: 170px; display: grid; place-items: center; }
+.monster { font-size: 104px; line-height: 1; position: relative; z-index: 2; animation: bob 2.4s ease-in-out infinite; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55)); user-select: none; }
+.monster.enter { animation: enter .9s cubic-bezier(.2, 1.4, .4, 1) both; }
+.monster.hit { animation: hurt .42s; }
+.monster.dead { animation: die 1.1s forwards; }
+.monster.chest { animation: chest 1s cubic-bezier(.2, 1.6, .4, 1) both, bob 2.4s 1s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-10px); } }
+@keyframes enter { 0% { transform: translateY(40px) scale(.2); opacity: 0; filter: brightness(4) blur(6px); } 70% { transform: translateY(-8px) scale(1.12); opacity: 1; } 100% { transform: none; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55)); } }
+@keyframes hurt { 0% { filter: brightness(3) saturate(0); transform: translateX(0) scale(1.06); } 25% { transform: translateX(-14px) rotate(-10deg); } 55% { transform: translateX(12px) rotate(8deg); filter: brightness(1.6) hue-rotate(-30deg); } 100% { transform: none; } }
+@keyframes die { 0% { transform: scale(1.1); filter: brightness(3); } 30% { transform: scale(1.25) rotate(-6deg); filter: brightness(4) saturate(0); } 100% { transform: scale(.1) translateY(40px) rotate(30deg); opacity: 0; filter: blur(10px) brightness(5); } }
+@keyframes chest { 0% { transform: scale(0) rotate(-30deg); } 100% { transform: none; } }
+.shadow { position: absolute; bottom: 16px; width: 120px; height: 18px; border-radius: 50%; background: rgba(0, 0, 0, .55); filter: blur(4px); animation: shadow 2.4s ease-in-out infinite; }
+@keyframes shadow { 50% { transform: scaleX(.8); opacity: .7; } }
+.summon { color: var(--muted); text-align: center; font-size: .9rem; position: relative; z-index: 2; }
+.summon .q { font-size: 64px; display: block; opacity: .45; animation: bob 3s ease-in-out infinite; }
+.dmg { position: absolute; z-index: 4; pointer-events: none; font: 900 2rem var(--serif); color: #fff; -webkit-text-stroke: 1.5px #6b0f1a; text-shadow: 0 3px 0 #6b0f1a; animation: dmg 1.1s ease-out forwards; white-space: nowrap; }
+.dmg.crit { font-size: 2.8rem; color: #ffe17a; -webkit-text-stroke: 2px #7a4300; text-shadow: 0 3px 0 #7a4300, 0 0 20px rgba(255, 200, 60, .8); }
+.dmg.crit::before { content: "暴击！"; display: block; font-size: .9rem; letter-spacing: .2em; text-align: center; }
+.dmg.heal { color: #9effc9; -webkit-text-stroke: 1.5px #0d5a35; text-shadow: 0 3px 0 #0d5a35; font-size: 1.6rem; }
+@keyframes dmg { 0% { transform: translate(-50%, 0) scale(.4); opacity: 0; } 15% { transform: translate(-50%, -24px) scale(1.25); opacity: 1; } 35% { transform: translate(-50%, -34px) scale(1); } 100% { transform: translate(-50%, -90px); opacity: 0; } }
+.slash { position: absolute; z-index: 3; left: 50%; top: 50%; width: 180px; height: 6px; margin: -3px 0 0 -90px; border-radius: 99px; background: linear-gradient(90deg, transparent, #fff, transparent); box-shadow: 0 0 18px #fff, 0 0 30px var(--gold); animation: slash .35s ease-out forwards; pointer-events: none; }
+@keyframes slash { 0% { transform: rotate(var(--r)) scaleX(0); opacity: 1; } 60% { transform: rotate(var(--r)) scaleX(1.1); opacity: 1; } 100% { transform: rotate(var(--r)) scaleX(1.2); opacity: 0; } }
+.victory { position: relative; z-index: 3; text-align: center; margin-top: 4px; }
+.victory h3 { margin: 0; font: 900 1.9rem var(--serif); letter-spacing: .5em; padding-left: .5em; background: linear-gradient(180deg, #fff8dc, var(--gold) 50%, var(--gold2)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .5)); animation: winIn .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes winIn { 0% { transform: scale(2.6); opacity: 0; letter-spacing: 1.2em; } 100% { transform: none; opacity: 1; } }
+.victory p { margin: 4px 0 0; color: #f1e4c2; font-size: .92rem; }
+.battle-log { position: relative; z-index: 2; margin-top: 10px; text-align: center; min-height: 1.6em; font: italic 500 .95rem var(--serif); color: #f1e4c2; }
+.battle-log span { display: inline-block; animation: logIn .45s ease-out; }
+@keyframes logIn { from { opacity: 0; transform: translateY(8px); } }
+
+/* ---------- 委托板 ---------- */
+.board { padding: 18px 14px; background: linear-gradient(160deg, #4a3221, #2e1e13); border-color: rgba(214, 160, 90, .45); }
+.board::before, .board::after { border-color: #d9a45a; }
+.board .ptitle { color: #ffd98f; }
+.quests { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px 12px; }
+.note {
+  position: relative; padding: 18px 14px 14px; border-radius: 4px; color: var(--ink);
+  background: radial-gradient(120px 80px at 85% 15%, rgba(150, 100, 40, .15), transparent), radial-gradient(160px 90px at 10% 95%, rgba(150, 100, 40, .18), transparent), linear-gradient(170deg, #f8ebcb, var(--parch) 40%, var(--parch2));
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .45), inset 0 0 24px rgba(120, 80, 30, .25);
+  transform: rotate(var(--tilt, 0deg)); transition: transform .25s;
+}
+.note:nth-child(3n+1) { --tilt: -1.2deg; } .note:nth-child(3n+2) { --tilt: .9deg; } .note:nth-child(3n) { --tilt: -.4deg; }
+.note:hover { transform: rotate(0) translateY(-3px); }
+.note::before { content: ""; position: absolute; top: 6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffdf8a, #a46a12 70%); box-shadow: 0 2px 3px rgba(0, 0, 0, .5); }
+.note .nh { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.note .ni { font-size: 1.7rem; }
+.note .nn { font: 900 1.12rem var(--serif); letter-spacing: .05em; }
+.note .nn small { display: block; font: 400 .7rem var(--sans); color: var(--ink-soft); letter-spacing: .1em; }
+.acts { display: grid; gap: 7px; }
+.act { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; padding: 8px 11px; border-radius: 9px; font-size: .86rem; transition: transform .12s, box-shadow .2s, opacity .2s; }
+.act:active { transform: scale(.95); }
+.act em { font-style: normal; font-weight: 800; white-space: nowrap; font-family: var(--serif); }
+.act.full { color: #2a1704; background: linear-gradient(180deg, #ffe08f, #f0b440 55%, #c9871f); box-shadow: 0 3px 0 #8a5a13, inset 0 1px 0 rgba(255, 255, 255, .6); }
+.act.mini { color: var(--ink); background: rgba(255, 255, 255, .45); border: 1.5px dashed #a88352; }
+.act.rec::after { content: "今日推荐"; position: absolute; top: -9px; left: 10px; font-size: .62rem; line-height: 1.5; padding: 0 7px; border-radius: 99px; background: var(--violet); color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); animation: bob 1.8s ease-in-out infinite; }
+.act.full.rec::after { background: var(--ember); }
+.act.done { color: #fff; background: linear-gradient(180deg, #3ad08b, #1f9a62); border: 0; box-shadow: 0 3px 0 #0f5e3a; }
+.act[disabled] { opacity: .32; cursor: default; filter: grayscale(.6); }
+.act .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.stamp { position: absolute; right: 8px; top: 8px; pointer-events: none; padding: 2px 8px; font: 900 1rem var(--serif); letter-spacing: .2em; color: #c0283b; border: 3px double #c0283b; border-radius: 6px; transform: rotate(-14deg); opacity: .85; animation: stampIn .45s cubic-bezier(.2, 1.8, .4, 1) both; background: rgba(255, 255, 255, .15); }
+@keyframes stampIn { 0% { transform: rotate(-14deg) scale(3); opacity: 0; } 100% { transform: rotate(-14deg) scale(1); opacity: .85; } }
+.victory h3 { transform: none; }
+
+/* ---------- 营火 ---------- */
+.camp { display: flex; flex-wrap: wrap; gap: 8px; }
+.ember { position: relative; padding: 7px 14px; border-radius: 99px; font-size: .86rem; background: rgba(0, 0, 0, .3); border: 1px solid rgba(255, 138, 61, .3); transition: all .2s; }
+.ember:active { transform: scale(.93); }
+.ember.done { background: rgba(70, 217, 154, .15); border-color: var(--emerald); color: #b7ffd9; box-shadow: 0 0 14px rgba(70, 217, 154, .25); }
+.fire { font-size: 1.8rem; display: inline-block; animation: flicker 1.2s ease-in-out infinite alternate; filter: drop-shadow(0 0 10px rgba(255, 138, 61, .8)); }
+@keyframes flicker { to { transform: scale(1.08) rotate(3deg); filter: drop-shadow(0 0 16px rgba(255, 180, 61, 1)); } }
+
+/* ---------- 手记 ---------- */
+.journal textarea { min-height: 120px; resize: vertical; color: var(--ink); background: linear-gradient(transparent 27px, rgba(120, 80, 30, .2) 28px) 0 6px / 100% 28px, linear-gradient(170deg, #f8ebcb, var(--parch)); border: 0; line-height: 28px; font-family: var(--serif); box-shadow: inset 0 0 18px rgba(120, 80, 30, .3); }
+.journal textarea::placeholder { color: #9b7f58; }
+.row { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+.btn { position: relative; padding: 10px 18px; border-radius: 12px; font-weight: 700; color: #2b1b07; background: linear-gradient(180deg, #ffe39a, var(--gold) 50%, var(--gold2)); box-shadow: 0 3px 0 #8a5a13, 0 6px 16px rgba(244, 199, 91, .2); transition: transform .12s; }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a5a13; }
+.btn.ghost { color: var(--text); background: rgba(255, 255, 255, .06); border: 1px solid var(--gold-dim); box-shadow: none; }
+.btn[disabled] { opacity: .6; }
+.seal { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff6b6b, #a3172b); color: #ffe; font-size: .7rem; vertical-align: -5px; box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
+
+/* ---------- 日志 ---------- */
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 460px; margin: 0 auto; }
+.wd { text-align: center; font-size: .72rem; color: var(--muted); }
+.day { aspect-ratio: 1; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(0, 0, 0, .3); color: var(--muted); font-size: .76rem; display: grid; place-items: center; position: relative; transition: transform .15s; padding: 0; }
+.day:hover { transform: scale(1.08); }
+.day.l1 { background: rgba(244, 199, 91, .16); color: var(--text); }
+.day.l2 { background: rgba(244, 199, 91, .35); color: #fff; }
+.day.l3 { background: linear-gradient(160deg, #ffe08f, var(--gold2)); color: #2b1b07; font-weight: 800; box-shadow: 0 0 12px rgba(244, 199, 91, .4); }
+.day.l3::after { content: "⚔"; position: absolute; top: 1px; right: 3px; font-size: .55rem; }
+.day.today { outline: 2px solid var(--sky); outline-offset: 1px; }
+.day.sel { outline: 2px solid #fff; outline-offset: 1px; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: .72rem; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.scroll { margin-top: 16px; padding: 16px; border-radius: 6px; color: var(--ink); background: linear-gradient(170deg, #f8ebcb, var(--parch) 40%, var(--parch2)); box-shadow: inset 0 0 24px rgba(120, 80, 30, .3); white-space: pre-wrap; font-family: var(--serif); }
+.scroll b { font-size: 1.05rem; }
+.scroll .k { color: var(--ink-soft); font-family: var(--sans); font-size: .82rem; }
+
+/* ---------- 设置 ---------- */
+.qedit { display: grid; grid-template-columns: 56px 1fr; gap: 6px; padding: 12px 0; border-top: 1px dashed rgba(244, 199, 91, .2); }
+.qedit:first-child { border-top: 0; }
+.qedit .full2 { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+label.f { display: block; font-size: .82rem; color: var(--muted); margin: 10px 0 4px; }
+code, .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; word-break: break-all; color: #ffe3a3; }
 ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
-@media (max-width: 520px) {
-  .quest { flex-wrap: wrap; }
-  .qbtns { width: 100%; justify-content: stretch; }
-  .qb { flex: 1; }
-  .qedit .full { grid-template-columns: 1fr; }
+.check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: .86rem; }
+.check input { width: auto; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ---------- 吐司 / 升级 ---------- */
+.toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translate(-50%, 120px); z-index: 30; max-width: calc(100% - 32px); padding: 10px 20px; border-radius: 12px; text-align: center; font: 600 .92rem var(--serif); color: var(--ink); background: linear-gradient(170deg, #fff4d6, var(--parch)); border: 1px solid #c99a4e; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); transition: transform .35s cubic-bezier(.2, 1.4, .4, 1); }
+.toast.show { transform: translate(-50%, 0); }
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.flash { position: fixed; inset: 0; pointer-events: none; z-index: 39; background: radial-gradient(circle, rgba(255, 240, 200, .9), rgba(255, 200, 80, .3) 50%, transparent 75%); animation: flash .7s ease-out forwards; }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+.lvup { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(8, 5, 16, .78); backdrop-filter: blur(4px); animation: fadeIn .3s; padding: 16px; }
+@keyframes fadeIn { from { opacity: 0; } }
+.lvup .box { position: relative; text-align: center; width: min(360px, 100%); }
+.lvup .burst { position: absolute; left: 50%; top: 42%; width: 640px; height: 640px; margin: -320px 0 0 -320px; z-index: -1; background: repeating-conic-gradient(rgba(255, 215, 120, .3) 0 7deg, transparent 7deg 18deg); -webkit-mask: radial-gradient(circle, #000 5%, transparent 62%); mask: radial-gradient(circle, #000 5%, transparent 62%); animation: spin 14s linear infinite; }
+.lvup h2 { margin: 0; font: 900 3rem/1 var(--serif); letter-spacing: .12em; background: linear-gradient(180deg, #fff, var(--gold) 50%, var(--gold2)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .5)) drop-shadow(0 0 24px rgba(244, 199, 91, .6)); animation: lvIn .8s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes lvIn { 0% { transform: scale(3); opacity: 0; } 100% { transform: none; } }
+.lvup .rank-wrap { display: inline-block; margin: 18px 0 10px; animation: lvIn .9s .15s cubic-bezier(.2, 1.6, .4, 1) both; }
+.lvup .rank { width: 110px; height: 124px; }
+.lvup .rank b { font-size: 3.2rem; }
+.lvup p { margin: 6px 0; font: 600 1.05rem var(--serif); }
+.lvup .muted { font-family: var(--serif); }
+
+@media (max-width: 560px) {
+  .crest h1 { font-size: 1.35rem; letter-spacing: .15em; }
+  .crest small { letter-spacing: .2em; }
+  .monster { font-size: 88px; }
+  .tabs button { font-size: .78rem; }
+  .qedit .full2 { grid-template-columns: 1fr; }
+  .lvup h2 { font-size: 2.4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <a href="/other/" title="返回">←</a>
-    <h1>⚔️ 能量冒险</h1>
-    <span id="sync" class="pill">本地模式</span>
-    <button class="icon-btn" id="lockBtn" title="解锁同步">🔒</button>
-  </div>
-
-  <div class="card player">
-    <div class="lv"><div><small>LV</small><span id="lvNum">1</span></div></div>
-    <div class="stats">
-      <span>累计能量 <b id="totalXp">0</b></span>
-      <span>连续打卡 <b id="streak">0</b> 天 🔥</span>
-      <span>击败怪物 <b id="kills">0</b></span>
+<canvas id="fx"></canvas>
+<div class="wrap" id="wrap">
+  <header class="top">
+    <a class="back" href="/other/" title="返回">←</a>
+    <div class="crest"><h1>冒险者公会</h1><small>ADVENTURERS' GUILD</small></div>
+    <div class="top-right">
+      <span id="sync" class="pill">本地</span>
+      <button class="icon-btn" id="soundBtn" title="音效">🔊</button>
+      <button class="icon-btn" id="lockBtn" title="同步">🔒</button>
     </div>
-    <div>
-      <div class="bar xp"><i id="xpBar" style="width:0"></i></div>
+  </header>
+
+  <!-- 冒险者执照 -->
+  <section class="panel license">
+    <div class="rank-wrap" id="rankWrap"><div class="rank" id="rank"><b id="rankLetter">F</b><i>RANK</i></div></div>
+    <div class="who">
+      <div class="title"><span id="rankTitle">见习冒险者</span><em>Lv.<span id="lvNum">1</span></em></div>
+      <div class="xpbar"><i id="xpBar" style="width:0"></i></div>
       <div class="muted" id="xpText"></div>
-    </div>
-  </div>
-
-  <div class="tabs">
-    <button data-tab="today" class="on">今日</button>
-    <button data-tab="archive">归档</button>
-    <button data-tab="setup">任务</button>
-    <button data-tab="sync">⚙️ 同步</button>
-  </div>
-
-  <!-- 今日 -->
-  <section id="tab-today">
-    <div class="card">
-      <h2>今天的能量状态？</h2>
-      <div class="energy" id="energy"></div>
-      <p class="muted" id="energyTip" style="margin:10px 0 0"></p>
-    </div>
-
-    <div class="card" id="bossCard">
-      <div class="boss">
-        <div class="face" id="bossFace">❔</div>
-        <div class="info">
-          <div class="name"><span id="bossName">先选择今天的状态</span><span class="muted" id="bossHp"></span></div>
-          <div class="bar hp" style="margin-top:6px"><i id="hpBar" style="width:100%"></i></div>
-          <div class="muted" id="bossTip" style="margin-top:4px">怪物会根据你的能量状态出现</div>
-        </div>
+      <div class="stats">
+        <div class="stat" id="stXp"><span>累计能量</span><b id="totalXp">0</b></div>
+        <div class="stat" id="stStreak"><span>连续冒险</span><b><span id="streak">0</span>🔥</b></div>
+        <div class="stat" id="stKills"><span>讨伐数</span><b><span id="kills">0</span>⚔</b></div>
       </div>
-      <div class="win hide" id="winBox"></div>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <button data-tab="today" class="on"><span class="ti">⚔️</span>讨伐</button>
+    <button data-tab="archive"><span class="ti">📜</span>冒险日志</button>
+    <button data-tab="setup"><span class="ti">📌</span>委托管理</button>
+    <button data-tab="sync"><span class="ti">🏰</span>公会设置</button>
+  </nav>
+
+  <!-- 讨伐 -->
+  <section id="tab-today">
+    <div class="panel">
+      <h2 class="ptitle">今日状态 <span class="sub" id="dateLine"></span></h2>
+      <div class="energy" id="energy"></div>
+      <p class="tip" id="energyTip"></p>
     </div>
 
-    <div class="card">
-      <h2>今日任务 <span class="muted">完整版 +20 · 迷你版 +8</span></h2>
-      <div id="quests"></div>
+    <div class="panel arena" id="arena">
+      <div class="rays"></div>
+      <div class="plate">
+        <div class="bn" id="bossName">等待召唤…<small id="bossSub">选择今日状态，怪物就会出现</small></div>
+        <div class="hpn" id="bossHp"></div>
+      </div>
+      <div class="hpbar"><div class="ghost" id="hpGhost" style="width:100%"></div><div class="front" id="hpBar" style="width:100%"></div></div>
+      <div class="stage" id="stage">
+        <div class="summon" id="summon"><span class="q">🌀</span>召唤阵静静地等待着</div>
+        <div class="monster hide" id="monster"></div>
+        <div class="shadow hide" id="shadow"></div>
+      </div>
+      <div class="victory hide" id="victory"><h3>讨伐成功</h3><p id="victoryMsg"></p></div>
+      <div class="battle-log" id="battleLog"></div>
     </div>
 
-    <div class="card">
-      <h2>真休息 <span class="muted">每项 +3，比打游戏更能回血</span></h2>
-      <div class="chips" id="rests"></div>
+    <div class="panel board">
+      <h2 class="ptitle">委托板 <span class="sub">全力出击 +20 · 小试身手 +8</span></h2>
+      <div class="quests" id="quests"></div>
     </div>
 
-    <div class="card">
-      <h2>今日小结</h2>
-      <textarea id="note" placeholder="今天做了什么？卡在哪里？明天想怎么调整？写一两句就好。"></textarea>
+    <div class="panel">
+      <h2 class="ptitle"><span class="fire">🔥</span> 营火休憩 <span class="sub">真正的休息，每项回复 +3</span></h2>
+      <div class="camp" id="rests"></div>
+    </div>
+
+    <div class="panel journal">
+      <h2 class="ptitle">冒险手记 <span class="sub">写给明天的自己</span></h2>
+      <textarea id="note" placeholder="今天打了哪些怪？卡在哪里？明天想怎么做？一两句就好。"></textarea>
       <div class="row">
-        <button class="btn" id="saveNote">保存小结</button>
+        <button class="btn" id="saveNote"><span class="seal">✦</span>封蜡保存</button>
         <span class="muted" id="noteState"></span>
       </div>
     </div>
   </section>
 
-  <!-- 归档 -->
+  <!-- 冒险日志 -->
   <section id="tab-archive" class="hide">
-    <div class="card">
-      <h2 id="calTitle">最近 5 周</h2>
+    <div class="panel">
+      <h2 class="ptitle">冒险日志 <span class="sub">最近五周的足迹</span></h2>
       <div class="grid" id="cal"></div>
-      <div class="detail" id="dayDetail"><span class="muted">点一下格子查看那天的记录</span></div>
+      <div class="legend"><span><i style="background:rgba(244,199,91,.16)"></i>出发过</span><span><i style="background:rgba(244,199,91,.35)"></i>重创怪物</span><span><i style="background:var(--gold)"></i>讨伐成功</span></div>
+      <div class="scroll" id="dayDetail"><span class="k">点一下日期，翻开那天的冒险记录</span></div>
     </div>
   </section>
 
-  <!-- 任务设置 -->
+  <!-- 委托管理 -->
   <section id="tab-setup" class="hide">
-    <div class="card">
-      <h2>我的任务</h2>
-      <p class="muted" style="margin-top:0">每个任务都准备一个完整版和一个迷你版。低能量日做迷你版也算赢。</p>
+    <div class="panel">
+      <h2 class="ptitle">委托管理</h2>
+      <p class="muted" style="margin-top:0">每张委托都准备「全力出击」和「小试身手」两个版本。低能量日完成小试身手，也是一次漂亮的讨伐。</p>
       <div id="qedit"></div>
       <div class="row">
-        <button class="btn ghost" id="addQuest">＋ 新任务</button>
+        <button class="btn ghost" id="addQuest">＋ 张贴新委托</button>
         <button class="btn" id="saveQuests">保存</button>
       </div>
     </div>
   </section>
 
-  <!-- 同步设置 -->
+  <!-- 公会设置 -->
   <section id="tab-sync" class="hide">
-    <div class="card" id="unlockCard">
-      <h2>🔒 解锁同步</h2>
+    <div class="panel" id="unlockCard">
+      <h2 class="ptitle">🔒 解锁同步</h2>
       <p class="muted" style="margin-top:0" id="unlockHint"></p>
       <div id="unlockForm">
         <label class="f" for="pw">密码</label>
         <input type="password" id="pw" autocomplete="current-password">
-        <div class="row">
-          <label class="muted"><input type="checkbox" id="remember" style="width:auto"> 在这台设备上记住（不用每次输入）</label>
-        </div>
+        <div class="row"><label class="check"><input type="checkbox" id="remember"> 在这台设备上记住（不用每次输入）</label></div>
         <div class="row"><button class="btn" id="unlock">解锁</button></div>
       </div>
       <div id="lockedOut" class="hide">
@@ -231,20 +411,18 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
           <button class="btn ghost" id="lockNow">锁定并清除本机记住的凭证</button>
         </div>
       </div>
-      <div class="row hide" id="ownRepoRow">
-        <button class="btn ghost" id="useSite">不用自己的仓库了，改回默认</button>
-      </div>
+      <div class="row hide" id="ownRepoRow"><button class="btn ghost" id="useSite">不用自己的仓库了，改回默认</button></div>
     </div>
 
-    <div class="card">
-      <h2>用你自己的 GitHub 仓库同步</h2>
+    <div class="panel">
+      <h2 class="ptitle">用你自己的 GitHub 仓库同步</h2>
       <p class="muted" style="margin-top:0">任何人都可以用：数据会存进<b>你自己的</b>私人仓库，手机和电脑都能看到。设置只保存在这个浏览器里（token 会用你的密码加密），换一台设备需要再设置一次。</p>
       <ol class="muted">
         <li>在 GitHub 新建一个<b>私人</b>仓库（例如 <code>energy-log</code>），勾选 “Add a README”。</li>
         <li>打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained token 创建页</a>：Repository access 只选这个仓库，Permissions → Repository permissions → <b>Contents</b> 设为 <b>Read and write</b>，然后生成并复制。</li>
         <li>填在下面。token 只在你的浏览器里加密，只会发给 GitHub。</li>
       </ol>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="two">
         <div><label class="f" for="ownerIn">GitHub 用户名</label><input id="ownerIn" autocomplete="off" placeholder="your-name"></div>
         <div><label class="f" for="repoIn">仓库名</label><input id="repoIn" autocomplete="off" placeholder="energy-log"></div>
       </div>
@@ -254,9 +432,7 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
       <input type="password" id="pw1" autocomplete="new-password">
       <label class="f" for="pw2">再输入一次</label>
       <input type="password" id="pw2" autocomplete="new-password">
-      <div class="row">
-        <label class="muted"><input type="checkbox" id="remember2" style="width:auto"> 在这台设备上记住</label>
-      </div>
+      <div class="row"><label class="check"><input type="checkbox" id="remember2"> 在这台设备上记住</label></div>
       <div class="row"><button class="btn" id="encrypt">保存并开始同步</button></div>
       <div id="vaultOut" class="hide">
         <label class="f">站长专用：把下面这段贴到博客 <code>config.js</code> 的 <code>vault:</code>，所有设备输入密码就能用，不用逐台设置。</label>
@@ -265,8 +441,8 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
       </div>
     </div>
 
-    <div class="card">
-      <h2>备份</h2>
+    <div class="panel">
+      <h2 class="ptitle">备份</h2>
       <p class="muted" style="margin-top:0">没连 GitHub 时，数据只存在这个浏览器里。可以随时导出一份。</p>
       <div class="row">
         <button class="btn ghost" id="exportBtn">导出 JSON</button>
@@ -274,6 +450,17 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
       </div>
     </div>
   </section>
+</div>
+
+<div class="lvup hide" id="lvup">
+  <div class="box">
+    <div class="burst"></div>
+    <h2>LEVEL UP!</h2>
+    <div class="rank-wrap" id="lvRankWrap"><div class="rank" id="lvRank"><b id="lvRankLetter">F</b><i>RANK</i></div></div>
+    <p id="lvText"></p>
+    <p class="muted" id="lvQuote"></p>
+    <div class="row" style="justify-content:center"><button class="btn" id="lvClose">继续冒险 →</button></div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -285,10 +472,22 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
 // ---------- 常量 ----------
 var XP_FULL = 20, XP_MINI = 8, XP_REST = 3;
 var ENERGY = {
-  high: { icon: '⚡', label: '高能量', desc: '干劲满满', hp: 60, boss: '🐉', name: '拖延巨龙', tip: '状态好！挑战完整版，但别一次全开。' },
-  mid:  { icon: '🌤️', label: '普通', desc: '还行', hp: 35, boss: '👹', name: '倦怠小怪', tip: '完整版和迷你版混着做，稳稳推进。' },
-  low:  { icon: '🌙', label: '低能量', desc: '没什么劲', hp: 15, boss: '🦠', name: '懒懒史莱姆', tip: '低能量日：做一两个迷你版就算赢，不用愧疚。' }
+  high: { icon: '⚡', label: '斗志满满', desc: '状态绝佳', hp: 60, boss: '🐉', name: '拖延巨龙', rank: '★★★ 强敌', aura: '#ff8a3d',
+          tip: '今天的你火力全开！挑战全力出击，但记得留点体力给明天。' },
+  mid:  { icon: '🌤️', label: '平稳前行', desc: '还不错', hp: 35, boss: '👹', name: '倦怠魔', rank: '★★ 中级', aura: '#7cc4ff',
+          tip: '稳稳推进的一天。全力和小试混着来，节奏比强度重要。' },
+  low:  { icon: '🌙', label: '养精蓄锐', desc: '有点累', hp: 15, boss: '🐌', name: '慢吞吞蜗牛', rank: '★ 初级', aura: '#a98bff',
+          tip: '低能量也是一种状态，不是失败。打倒小史莱姆就算赢，真正的勇者懂得照顾自己。' }
 };
+var RANKS = [
+  { min: 1,  l: 'F', t: '见习冒险者', c: ['#c9c2b3', '#6f6a60'] },
+  { min: 3,  l: 'E', t: '铁牌冒险者', c: ['#a9b4c2', '#4b5563'] },
+  { min: 5,  l: 'D', t: '铜牌冒险者', c: ['#f0a36b', '#8a4b20'] },
+  { min: 8,  l: 'C', t: '银牌冒险者', c: ['#f1f5ff', '#8d98ad'] },
+  { min: 12, l: 'B', t: '金牌冒险者', c: ['#ffe58f', '#c98a14'] },
+  { min: 17, l: 'A', t: '秘银冒险者', c: ['#9ff3ff', '#2f7fbf'] },
+  { min: 24, l: 'S', t: '传说冒险者', c: ['#ffb3f5', '#7b3fe4'] }
+];
 var RESTS = ['🚶 散步', '🚿 洗个澡', '🎧 安静听歌', '😴 小睡20分钟', '🧹 整理桌面', '💬 和朋友聊天', '🌿 发呆看窗外'];
 var DEFAULT_QUESTS = [
   { id: 'sleep',  icon: '🌙', name: '早睡',     full: '23:30 前上床', mini: '睡前放下手机' },
@@ -298,7 +497,21 @@ var DEFAULT_QUESTS = [
   { id: 'draw',   icon: '🎨', name: '绘画',     full: '完成一幅作品', mini: '速写 5 分钟' },
   { id: 'game',   icon: '🕹️', name: '独立游戏', full: '开发 1 小时',  mini: '记下一个点子' }
 ];
-var LS_DATA = 'energyQuest.data.v1', LS_TOKEN = 'energyQuest.token', LS_REPO = 'energyQuest.repo';
+var LINES = {
+  full: ['会心一击！这就是全力的你。', '剑光划破夜空，怪物踉跄后退！', '漂亮！公会的大家都看到了。', '这一击，比昨天的你更强。', '气势如虹，继续压上！'],
+  mini: ['小小一刀，也是实打实的伤害。', '迈出第一步，最难的部分已经过去了。', '稳扎稳打，这才是老练的冒险者。', '低能量也在出手，你真的很酷。', '一点点，也在前进。'],
+  rest: ['营火噼啪作响，体力慢慢回来了。', '休息也是冒险的一部分。', '好好照顾自己，是最强的增益。', '回复中…明天会更有力气。'],
+  win:  {
+    low:  '今天能量不多，你还是赢了。这才是真正的勇者。',
+    mid:  '稳稳地拿下了这一仗，节奏掌握得刚刚好！',
+    high: '巨龙倒下了！今天的你闪闪发光。'
+  },
+  over: ['讨伐之后的每一击，都是额外的荣耀。', '已经赢了，还在前进？太帅了。', '超额完成！公会为你骄傲。'],
+  undo: ['收回这一招，没关系。', '重新整理装备，再出发。'],
+  greet: ['欢迎回来，冒险者。今天想怎么出发？', '公会的灯一直为你亮着。', '不管昨天怎样，今天是新的一页。', '先选状态，诚实就好。']
+};
+var LV_QUOTES = ['你坚持下来的每一天，都写在这块徽章上。', '慢慢来也没关系，你一直在往上走。', '公会的大家都看到了你的成长。', '这不是运气，是你一点一点攒出来的。'];
+var LS_DATA = 'energyQuest.data.v1', LS_TOKEN = 'energyQuest.token', LS_REPO = 'energyQuest.repo', LS_SOUND = 'energyQuest.sound';
 var SITE = window.ENERGY_CONFIG || {};
 // 访客自己设置的仓库优先，否则用站点 config.js 里的
 var CFG = (function () { try { var r = JSON.parse(lsGet(LS_REPO)); if (r && r.owner && r.repo && r.vault) return r; } catch (e) {} return SITE; })();
@@ -312,6 +525,7 @@ function dkey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + 
 function today() { return dkey(new Date()); }
 function addDays(key, n) { var p = key.split('-'); var d = new Date(+p[0], p[1] - 1, +p[2] + n); return dkey(d); }
 function uid() { return 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
@@ -319,12 +533,105 @@ function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return
 function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
 function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
 var toastTimer;
-function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200); }
+function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400); }
+var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function b64FromBytes(bytes) { var s = ''; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
 function bytesFromB64(b64) { var s = atob(b64.replace(/\s/g, '')); var a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
 function utf8ToB64(str) { return b64FromBytes(new TextEncoder().encode(str)); }
 function b64ToUtf8(b64) { return new TextDecoder().decode(bytesFromB64(b64)); }
+
+// ---------- 音效（WebAudio 合成，无需音频文件） ----------
+var soundOn = lsGet(LS_SOUND) !== 'off', actx = null;
+function ac() { if (!actx) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; actx = new C(); } if (actx.state === 'suspended') actx.resume(); return actx; }
+function tone(freq, t0, dur, type, vol, slide) {
+  var a = ac(); if (!a) return;
+  var o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0;
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || .2, t + .01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + .05);
+}
+function noise(t0, dur, vol, hp) {
+  var a = ac(); if (!a) return;
+  var len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  var s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + t0;
+  s.buffer = buf; f.type = 'highpass'; f.frequency.value = hp || 800; g.gain.value = vol || .25;
+  s.connect(f).connect(g).connect(a.destination); s.start(t);
+}
+var SFX = {
+  click: function () { tone(660, 0, .06, 'triangle', .08); },
+  slash: function () { noise(0, .18, .22, 2500); tone(900, 0, .12, 'sawtooth', .05, 300); },
+  hit:   function () { tone(140, 0, .18, 'square', .18, 60); noise(0, .1, .2, 400); },
+  crit:  function () { tone(120, 0, .25, 'square', .22, 50); noise(0, .16, .3, 300); tone(1320, .05, .25, 'triangle', .12); tone(1760, .1, .3, 'triangle', .1); },
+  heal:  function () { [523, 659, 784, 1047].forEach(function (f, i) { tone(f, i * .07, .3, 'sine', .1); }); },
+  undo:  function () { tone(440, 0, .12, 'triangle', .1, 220); },
+  summon: function () { tone(110, 0, .7, 'sawtooth', .07, 220); tone(55, 0, .8, 'sine', .2); noise(.1, .5, .08, 200); },
+  win:   function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * .11, i === 6 ? .9 : .22, 'triangle', .16); tone(f / 2, i * .11, .22, 'square', .04); }); },
+  lvup:  function () { [392, 523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) { tone(f, i * .08, .5, 'triangle', .14); }); tone(196, .56, 1.2, 'sawtooth', .06); },
+  save:  function () { tone(220, 0, .15, 'sine', .25, 110); noise(0, .08, .15, 1500); tone(880, .12, .35, 'sine', .08); }
+};
+function sfx(n) { if (soundOn && SFX[n]) try { SFX[n](); } catch (e) {} }
+function buzz(p) { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
+
+// ---------- 粒子 ----------
+var cv = $('fx'), cx = cv.getContext('2d'), parts = [], raf = 0;
+function sizeCanvas() { var r = window.devicePixelRatio || 1; cv.width = innerWidth * r; cv.height = innerHeight * r; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px'; cx.setTransform(r, 0, 0, r, 0, 0); }
+sizeCanvas(); addEventListener('resize', sizeCanvas);
+function burst(x, y, opt) {
+  if (REDUCED) return;
+  opt = opt || {};
+  var n = opt.n || 24, colors = opt.colors || ['#ffe08f', '#f4c75b', '#fff', '#ff8a3d'];
+  for (var i = 0; i < n; i++) {
+    var a = opt.up ? (-Math.PI / 2 + (Math.random() - .5) * 1.6) : Math.random() * Math.PI * 2;
+    var sp = (opt.speed || 6) * (.4 + Math.random());
+    parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: opt.g != null ? opt.g : .18, life: 1, decay: .012 + Math.random() * .02,
+      size: (opt.size || 4) * (.5 + Math.random()), c: pick(colors), rot: Math.random() * 6, vr: (Math.random() - .5) * .3, shape: opt.shape || (Math.random() < .5 ? 'r' : 'c') });
+  }
+  if (!raf) raf = requestAnimationFrame(tick);
+}
+function confetti() {
+  var w = innerWidth;
+  for (var k = 0; k < 4; k++) burst(w * (.15 + k * .23), -10, { n: 30, speed: 4, g: .12, size: 6, shape: 'r', colors: ['#f4c75b', '#ff8a3d', '#46d99a', '#7cc4ff', '#a98bff', '#ff6b8a', '#fff'] });
+}
+function tick() {
+  cx.clearRect(0, 0, innerWidth, innerHeight);
+  for (var i = parts.length - 1; i >= 0; i--) {
+    var p = parts[i];
+    p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= .985; p.rot += p.vr; p.life -= p.decay;
+    if (p.life <= 0 || p.y > innerHeight + 40) { parts.splice(i, 1); continue; }
+    cx.globalAlpha = Math.min(1, p.life * 1.5); cx.fillStyle = p.c;
+    cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
+    if (p.shape === 'r') cx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    else { cx.beginPath(); cx.arc(0, 0, p.size / 2, 0, Math.PI * 2); cx.fill(); }
+    cx.restore();
+  }
+  cx.globalAlpha = 1;
+  raf = parts.length ? requestAnimationFrame(tick) : 0;
+}
+function center(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+function shake(big) { if (REDUCED) return; var w = $('wrap'); w.classList.remove('shake', 'shake-big'); void w.offsetWidth; w.classList.add(big ? 'shake-big' : 'shake'); }
+function flash() { if (REDUCED) return; var f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 700); }
+
+// 从按钮飞向怪物的能量球
+function projectile(fromEl, toEl, color, cb) {
+  if (REDUCED || !toEl.offsetParent) { cb(); return; }
+  var a = center(fromEl), b = center(toEl), orb = document.createElement('div');
+  orb.style.cssText = 'position:fixed;z-index:41;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff,' + color + ' 60%,transparent 70%);box-shadow:0 0 18px ' + color + ',0 0 36px ' + color;
+  document.body.appendChild(orb);
+  var mid = { x: (a.x + b.x) / 2 + (Math.random() - .5) * 120, y: Math.min(a.y, b.y) - 80 };
+  var anim = orb.animate([
+    { transform: 'translate(' + a.x + 'px,' + a.y + 'px) scale(.6)' },
+    { transform: 'translate(' + mid.x + 'px,' + mid.y + 'px) scale(1.3)', offset: .5 },
+    { transform: 'translate(' + b.x + 'px,' + b.y + 'px) scale(1)' }
+  ], { duration: 420, easing: 'cubic-bezier(.5,0,.7,1)' });
+  var trail = setInterval(function () { var r = orb.getBoundingClientRect(); burst(r.left + 9, r.top + 9, { n: 2, speed: 1, g: 0, size: 5, colors: [color, '#fff'] }); }, 30);
+  var landed = false;
+  function done() { if (landed) return; landed = true; clearInterval(trail); orb.remove(); cb(); }
+  anim.onfinish = done;
+  setTimeout(done, 650); // 动画被暂停（如切到后台）时也保证命中
+}
 
 // ---------- 数据 ----------
 function blank() { return { v: 1, quests: DEFAULT_QUESTS.slice(), questsT: 0, days: {} }; }
@@ -341,6 +648,7 @@ function dayXp(d) {
 }
 function totalXp() { var x = 0; for (var k in data.days) x += dayXp(data.days[k]); return x; }
 function levelInfo(xp) { var lv = 1, need = 100; while (xp >= need) { xp -= need; lv++; need = 80 + lv * 20; } return { lv: lv, cur: xp, need: need }; }
+function rankOf(lv) { var r = RANKS[0]; RANKS.forEach(function (x) { if (lv >= x.min) r = x; }); return r; }
 function streak() {
   var k = today(), n = 0;
   if (!dayXp(data.days[k])) k = addDays(k, -1);
@@ -364,60 +672,85 @@ function merge(local, remote) {
 }
 
 // ---------- 渲染 ----------
-var lastHp = null;
+var shown = { xp: null, streak: null, kills: null };
+function paintRank(el, wrap, r) { el.style.setProperty('--rk1', r.c[0]); el.style.setProperty('--rk2', r.c[1]); wrap.style.setProperty('--rkglow', r.c[0] + '66'); }
+function bump(id, val, key) { if (shown[key] !== null && shown[key] !== val) { var s = $(id); s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); } shown[key] = val; }
 function renderPlayer() {
-  var xp = totalXp(), li = levelInfo(xp);
-  $('lvNum').textContent = li.lv;
-  $('totalXp').textContent = xp;
-  $('streak').textContent = streak();
-  $('kills').textContent = kills();
+  var xp = totalXp(), li = levelInfo(xp), r = rankOf(li.lv);
+  $('lvNum').textContent = li.lv; $('rankLetter').textContent = r.l; $('rankTitle').textContent = r.t;
+  paintRank($('rank'), $('rankWrap'), r);
+  $('totalXp').textContent = xp; $('streak').textContent = streak(); $('kills').textContent = kills();
+  bump('stXp', xp, 'xp'); bump('stStreak', streak(), 'streak'); bump('stKills', kills(), 'kills');
   $('xpBar').style.width = (li.cur / li.need * 100) + '%';
-  $('xpText').textContent = '距离 LV ' + (li.lv + 1) + ' 还需 ' + (li.need - li.cur) + ' 能量';
+  var next = rankOf(li.lv + 1);
+  $('xpText').textContent = '距离 Lv.' + (li.lv + 1) + ' 还需 ' + (li.need - li.cur) + ' 能量' + (next !== r ? ' · 晋升 ' + next.l + ' 级！' : '');
 }
 
-function renderToday() {
-  var d = day(today()), e = d.energy ? ENERGY[d.energy] : null;
-  $('energy').innerHTML = Object.keys(ENERGY).map(function (k) {
-    var v = ENERGY[k];
-    return '<button data-e="' + k + '" class="' + (d.energy === k ? 'on' : '') + '"><b>' + v.icon + '</b>' + v.label + '<br><span>' + v.desc + '</span></button>';
-  }).join('');
-  $('energyTip').textContent = e ? e.tip : '诚实选就好，状态低不是失败，只是今天的怪物比较小。';
+function setLog(text) { $('battleLog').innerHTML = '<span>' + esc(text) + '</span>'; }
 
-  var xp = dayXp(d);
-  if (e) {
-    var left = Math.max(0, e.hp - xp);
-    $('bossFace').textContent = e.boss;
-    $('bossFace').classList.toggle('dead', left === 0);
-    $('bossName').textContent = e.name;
-    $('bossHp').textContent = left + ' / ' + e.hp + ' HP';
-    $('hpBar').style.width = (left / e.hp * 100) + '%';
-    $('bossTip').textContent = left ? '完成任务造成伤害，今天已造成 ' + xp + ' 点' : '已击败！之后做的每件事都是额外收获';
-    $('winBox').classList.toggle('hide', left !== 0);
-    $('winBox').textContent = '🏆 打败了' + e.name + '！今天的你已经赢了。';
-    if (lastHp !== null && left < lastHp) { var f = $('bossFace'); f.classList.remove('hit'); void f.offsetWidth; f.classList.add('hit'); }
-    lastHp = left;
-  } else {
-    $('bossFace').textContent = '❔'; $('bossFace').classList.remove('dead');
-    $('bossName').textContent = '先选择今天的状态'; $('bossHp').textContent = '';
-    $('hpBar').style.width = '100%'; $('bossTip').textContent = '怪物会根据你的能量状态出现';
-    $('winBox').classList.add('hide'); lastHp = null;
+var bossState = null; // 'none' | 'alive' | 'dead'
+function renderBoss(anim) {
+  var d = day(today()), e = d.energy ? ENERGY[d.energy] : null, xp = dayXp(d);
+  var m = $('monster'), arena = $('arena');
+  if (!e) {
+    bossState = 'none';
+    arena.style.setProperty('--aura', '#a98bff'); arena.classList.remove('won');
+    $('bossName').innerHTML = '等待召唤…<small>选择今日状态，怪物就会出现</small>';
+    $('bossHp').textContent = ''; $('hpBar').style.width = '100%'; $('hpGhost').style.width = '100%';
+    $('summon').classList.remove('hide'); m.classList.add('hide'); $('shadow').classList.add('hide'); $('victory').classList.add('hide');
+    return;
   }
+  var left = Math.max(0, e.hp - xp), pct = left / e.hp * 100, dead = left === 0;
+  arena.style.setProperty('--aura', e.aura);
+  $('bossName').innerHTML = esc(e.name) + '<small>' + esc(e.rank) + ' · HP ' + e.hp + '</small>';
+  $('bossHp').textContent = left + ' / ' + e.hp;
+  $('hpBar').style.width = pct + '%'; $('hpGhost').style.width = pct + '%';
+  $('summon').classList.add('hide'); m.classList.remove('hide'); $('shadow').classList.toggle('hide', dead);
+  arena.classList.toggle('won', dead);
+  $('victory').classList.toggle('hide', !dead);
+  $('victoryMsg').textContent = LINES.win[d.energy];
+  if (dead) {
+    if (anim === 'kill') {
+      m.textContent = e.boss; m.className = 'monster dead';
+      setTimeout(function () { m.textContent = '🎁'; m.className = 'monster chest'; }, 1000);
+    } else if (bossState !== 'dead' || m.textContent !== '🎁') { m.textContent = '🎁'; m.className = 'monster' + (anim ? ' chest' : ''); }
+    bossState = 'dead';
+  } else {
+    m.textContent = e.boss;
+    if (anim === 'enter' || bossState !== 'alive') { m.className = 'monster'; if (anim) { void m.offsetWidth; m.className = 'monster enter'; } }
+    bossState = 'alive';
+  }
+}
 
-  var hint = d.energy === 'low' ? 'mini' : d.energy === 'high' ? 'full' : '';
+function renderQuests() {
+  var d = day(today());
+  var rec = d.energy === 'low' ? 'mini' : d.energy === 'high' ? 'full' : '';
   $('quests').innerHTML = data.quests.map(function (q) {
     var st = d.done[q.id];
-    function b(kind, txt, xp) {
-      var cls = 'qb' + (st === kind ? ' done' : (!st && hint === kind ? ' hint' : ''));
-      return '<button class="' + cls + '" data-q="' + esc(q.id) + '" data-k="' + kind + '"' + (st && st !== kind ? ' disabled' : '') + '>' + (st === kind ? '✓ ' : '') + esc(txt) + ' +' + xp + '</button>';
+    function b(kind, icon, txt, xp) {
+      var cls = 'act ' + kind + (st === kind ? ' done' : '') + (!st && rec === kind ? ' rec' : '');
+      return '<button class="' + cls + '" data-q="' + esc(q.id) + '" data-k="' + kind + '"' + (st && st !== kind ? ' disabled' : '') + '>' +
+        '<span class="lbl">' + (st === kind ? '✓ ' : icon + ' ') + esc(txt) + '</span><em>+' + xp + '</em></button>';
     }
-    return '<div class="quest"><div class="qi">' + esc(q.icon) + '</div><div class="qn">' + esc(q.name) +
-      '</div><div class="qbtns">' + b('full', q.full, XP_FULL) + b('mini', q.mini, XP_MINI) + '</div></div>';
-  }).join('') || '<p class="muted">还没有任务，去「任务」页添加一个吧。</p>';
+    return '<div class="note">' + (st ? '<div class="stamp">' + (st === 'full' ? '讨伐' : '完成') + '</div>' : '') +
+      '<div class="nh"><span class="ni">' + esc(q.icon) + '</span><div class="nn">' + esc(q.name) + '<small>' + (st ? '已完成 · 点击可撤回' : '委托中') + '</small></div></div>' +
+      '<div class="acts">' + b('full', '⚔', q.full, XP_FULL) + b('mini', '🗡', q.mini, XP_MINI) + '</div></div>';
+  }).join('') || '<p class="muted">委托板空空的。去「委托管理」张贴第一张委托吧。</p>';
+}
 
-  $('rests').innerHTML = RESTS.map(function (r) {
-    return '<button class="chip' + (d.rests.indexOf(r) >= 0 ? ' done' : '') + '" data-r="' + esc(r) + '">' + esc(r) + '</button>';
+function renderToday(anim) {
+  var d = day(today());
+  var now = new Date(); $('dateLine').textContent = (now.getMonth() + 1) + ' 月 ' + now.getDate() + ' 日 · 星期' + '日一二三四五六'[now.getDay()];
+  $('energy').innerHTML = Object.keys(ENERGY).map(function (k) {
+    var v = ENERGY[k];
+    return '<button class="ecard' + (d.energy === k ? ' on' : '') + '" data-e="' + k + '"><span class="ei">' + v.icon + '</span><b>' + v.label + '</b><span>' + v.desc + '</span></button>';
   }).join('');
-
+  $('energyTip').textContent = d.energy ? ENERGY[d.energy].tip : '诚实地选就好。状态低不是失败，只是今天的怪物比较小。';
+  renderBoss(anim);
+  renderQuests();
+  $('rests').innerHTML = RESTS.map(function (r) {
+    return '<button class="ember' + (d.rests.indexOf(r) >= 0 ? ' done' : '') + '" data-r="' + esc(r) + '">' + esc(r) + (d.rests.indexOf(r) >= 0 ? ' ✓' : '') + '</button>';
+  }).join('');
   if (document.activeElement !== $('note')) $('note').value = d.note || '';
   renderPlayer();
 }
@@ -425,8 +758,8 @@ function renderToday() {
 var selDay = null;
 function renderArchive() {
   var t = today(), p = t.split('-'), now = new Date(+p[0], p[1] - 1, +p[2]);
-  var start = addDays(t, -(28 + ((now.getDay() + 6) % 7)));  // 从 4 周前的周一开始
-  var html = ['一', '二', '三', '四', '五', '六', '日'].map(function (w) { return '<div class="muted" style="text-align:center;font-size:.75rem">' + w + '</div>'; }).join('');
+  var start = addDays(t, -(28 + ((now.getDay() + 6) % 7)));
+  var html = ['一', '二', '三', '四', '五', '六', '日'].map(function (w) { return '<div class="wd">' + w + '</div>'; }).join('');
   for (var k = start; k <= t; k = addDays(k, 1)) {
     var d = data.days[k], xp = dayXp(d), lvl = 0;
     if (xp > 0) { var hp = d.energy ? ENERGY[d.energy].hp : 35; lvl = xp >= hp ? 3 : xp >= hp / 2 ? 2 : 1; }
@@ -437,17 +770,17 @@ function renderArchive() {
 }
 function showDay(k) {
   var d = data.days[k];
-  if (!d || (!dayXp(d) && !d.note && !d.energy)) { $('dayDetail').innerHTML = '<b>' + k + '</b><br><span class="muted">这天没有记录。没关系，回来就好。</span>'; return; }
+  if (!d || (!dayXp(d) && !d.note && !d.energy)) { $('dayDetail').innerHTML = '<b>' + k + '</b>\n<span class="k">这一天在公会歇脚。没关系，回来就好。</span>'; return; }
   var e = d.energy ? ENERGY[d.energy] : null, xp = dayXp(d);
-  var done = data.quests.filter(function (q) { return d.done[q.id]; }).map(function (q) { return esc(q.icon + ' ' + q.name) + '（' + (d.done[q.id] === 'full' ? '完整版' : '迷你版') + '）'; });
+  var done = data.quests.filter(function (q) { return d.done[q.id]; }).map(function (q) { return esc(q.icon + ' ' + q.name) + '（' + (d.done[q.id] === 'full' ? '全力' : '小试') + '）'; });
   var extra = Object.keys(d.done).filter(function (id) { return !data.quests.some(function (q) { return q.id === id; }); }).length;
-  if (extra) done.push(extra + ' 个已删除的任务');
+  if (extra) done.push(extra + ' 张已撤下的委托');
   $('dayDetail').innerHTML =
-    '<b>' + k + '</b>' + (e ? ' · ' + e.icon + ' ' + e.label : '') + ' · ' + xp + ' 能量' +
-    (e ? (xp >= e.hp ? ' · 🏆 击败' + e.name : ' · 剩余 ' + (e.hp - xp) + ' HP') : '') +
-    '\n\n<span class="muted">完成：</span>' + (done.join('、') || '无') +
-    '\n<span class="muted">真休息：</span>' + (d.rests.length ? d.rests.map(esc).join('、') : '无') +
-    (d.note ? '\n\n<span class="muted">小结：</span>\n' + esc(d.note) : '');
+    '<b>' + k + '</b>' + (e ? '  ' + e.icon + ' ' + e.label : '') + '  · ' + xp + ' 能量' +
+    (e ? (xp >= e.hp ? '\n🏆 讨伐了' + esc(e.name) : '\n' + esc(e.name) + '还剩 ' + (e.hp - xp) + ' HP') : '') +
+    '\n\n<span class="k">完成委托</span>\n' + (done.join('、') || '无') +
+    '\n<span class="k">营火休憩</span>\n' + (d.rests.length ? d.rests.map(esc).join('、') : '无') +
+    (d.note ? '\n\n<span class="k">冒险手记</span>\n' + esc(d.note) : '');
 }
 
 var draft = null;
@@ -456,10 +789,10 @@ function renderSetup() {
   $('qedit').innerHTML = draft.map(function (q, i) {
     return '<div class="qedit" data-i="' + i + '">' +
       '<input data-f="icon" value="' + esc(q.icon) + '" aria-label="图标" style="text-align:center">' +
-      '<input data-f="name" value="' + esc(q.name) + '" placeholder="任务名称">' +
-      '<div class="full"><input data-f="full" value="' + esc(q.full) + '" placeholder="完整版（+20）">' +
-      '<input data-f="mini" value="' + esc(q.mini) + '" placeholder="迷你版（+8）">' +
-      '<button class="btn ghost" data-del="' + i + '" title="删除">🗑</button></div></div>';
+      '<input data-f="name" value="' + esc(q.name) + '" placeholder="委托名称">' +
+      '<div class="full2"><input data-f="full" value="' + esc(q.full) + '" placeholder="⚔ 全力出击（+20）">' +
+      '<input data-f="mini" value="' + esc(q.mini) + '" placeholder="🗡 小试身手（+8）">' +
+      '<button class="btn ghost" data-del="' + i + '" title="撤下">🗑</button></div></div>';
   }).join('');
 }
 
@@ -468,9 +801,65 @@ function render() {
   if (!$('tab-archive').classList.contains('hide')) renderArchive();
 }
 
+// ---------- 战斗反馈 ----------
+function floatText(text, cls) {
+  var s = $('stage'), el = document.createElement('div');
+  el.className = 'dmg ' + (cls || ''); el.textContent = text;
+  el.style.left = (50 + (Math.random() - .5) * 30) + '%'; el.style.top = (30 + Math.random() * 15) + '%';
+  s.appendChild(el); setTimeout(function () { el.remove(); }, 1150);
+}
+function slashFx() {
+  if (REDUCED) return;
+  var s = $('stage');
+  [-25, 20].forEach(function (r, i) { setTimeout(function () { var el = document.createElement('div'); el.className = 'slash'; el.style.setProperty('--r', r + 'deg'); s.appendChild(el); setTimeout(function () { el.remove(); }, 400); }, i * 70); });
+}
+function showLevelUp(lv) {
+  var r = rankOf(lv), prev = rankOf(lv - 1);
+  $('lvRankLetter').textContent = r.l; paintRank($('lvRank'), $('lvRankWrap'), r);
+  $('lvText').textContent = 'Lv.' + lv + ' · ' + r.t + (r !== prev ? '（晋升 ' + r.l + ' 级！）' : '');
+  $('lvQuote').textContent = pick(LV_QUOTES);
+  $('lvup').classList.remove('hide');
+  sfx('lvup'); buzz([60, 40, 60, 40, 200]); confetti(); flash();
+}
+$('lvClose').addEventListener('click', function () { $('lvup').classList.add('hide'); sfx('click'); });
+
+function attack(btn, kind) {
+  var d = day(today()), e = d.energy ? ENERGY[d.energy] : null;
+  var before = { left: e ? Math.max(0, e.hp - dayXp(d)) : null, lv: levelInfo(totalXp()).lv };
+  var id = btn.dataset.q;
+  d.done[id] = kind; touch(today());
+  var gain = kind === 'full' ? XP_FULL : XP_MINI;
+  var after = { left: e ? Math.max(0, e.hp - dayXp(d)) : null, lv: levelInfo(totalXp()).lv };
+  var bo = center(btn); burst(bo.x, bo.y, { n: 14, speed: 4, size: 4, up: true });
+  sfx('click');
+  var target = e && before.left > 0 ? $('monster') : null;
+  function land() {
+    renderQuests(); renderPlayer();
+    if (target) {
+      var m = $('monster'); m.classList.remove('hit', 'enter'); void m.offsetWidth; m.classList.add('hit');
+      var mc = center(m);
+      slashFx();
+      if (kind === 'full') { sfx('crit'); buzz([30, 30, 80]); shake(true); burst(mc.x, mc.y, { n: 40, speed: 9, size: 6 }); floatText('-' + gain, 'crit'); }
+      else { sfx('hit'); buzz(30); shake(false); burst(mc.x, mc.y, { n: 22, speed: 6, colors: ['#fff', '#ffb3bb', '#e0384b'] }); floatText('-' + gain); }
+      renderBoss(after.left === 0 ? 'kill' : null);
+      if (after.left === 0) {
+        setTimeout(function () { sfx('win'); buzz([80, 60, 80, 60, 300]); confetti(); flash(); setLog('🎁 宝箱掉落！讨伐数 +1'); }, 700);
+      } else setLog(pick(LINES[kind]) + '（还剩 ' + after.left + ' HP）');
+    } else {
+      renderBoss();
+      sfx(kind === 'full' ? 'crit' : 'hit'); buzz(25);
+      floatText('+' + gain, kind === 'full' ? 'crit' : 'heal');
+      setLog(e ? pick(LINES.over) : '还没选今日状态，不过能量已经记上了！');
+    }
+    if (after.lv > before.lv) setTimeout(function () { showLevelUp(after.lv); }, after.left === 0 && target ? 1900 : 600);
+  }
+  if (target) { sfx('slash'); projectile(btn, target, kind === 'full' ? '#ffcf5a' : '#ff8ba0', land); } else land();
+}
+
 // ---------- 交互 ----------
 document.querySelector('.tabs').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
+  sfx('click');
   document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
   ['today', 'archive', 'setup', 'sync'].forEach(function (t) { $('tab-' + t).classList.toggle('hide', t !== b.dataset.tab); });
   if (b.dataset.tab === 'archive') renderArchive();
@@ -478,34 +867,62 @@ document.querySelector('.tabs').addEventListener('click', function (ev) {
   if (b.dataset.tab === 'sync') renderSync();
 });
 $('lockBtn').addEventListener('click', function () { document.querySelector('[data-tab="sync"]').click(); });
+$('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+$('soundBtn').addEventListener('click', function () {
+  soundOn = !soundOn; lsSet(LS_SOUND, soundOn ? 'on' : 'off'); $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+  if (soundOn) sfx('heal'); toast(soundOn ? '音效已开启' : '音效已关闭');
+});
 
 $('energy').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
-  var d = day(today()); d.energy = d.energy === b.dataset.e ? null : b.dataset.e;
-  lastHp = null; touch(today()); renderToday();
+  var d = day(today()), was = d.energy;
+  d.energy = d.energy === b.dataset.e ? null : b.dataset.e;
+  touch(today());
+  if (d.energy) {
+    var e = ENERGY[d.energy], left = Math.max(0, e.hp - dayXp(d));
+    sfx('summon'); buzz(40);
+    var c = center(b); burst(c.x, c.y, { n: 18, speed: 5, colors: [e.aura, '#fff'] });
+    renderToday(left ? 'enter' : null);
+    setLog(left ? (was ? '怪物换了模样！' : '召唤阵亮起…') + e.name + '出现了！' : '今天的怪物已经被你打倒了。');
+  } else { sfx('undo'); renderToday(); setLog(pick(LINES.greet)); }
 });
 $('quests').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b || b.disabled) return;
   var d = day(today()), id = b.dataset.q, k = b.dataset.k;
-  if (d.done[id] === k) { delete d.done[id]; toast('已撤销'); }
-  else { d.done[id] = k; toast('+' + (k === 'full' ? XP_FULL : XP_MINI) + ' 能量！'); }
-  touch(today()); renderToday();
+  if (d.done[id] === k) {
+    var lvBefore = levelInfo(totalXp()).lv;
+    delete d.done[id]; touch(today()); sfx('undo'); renderToday(); setLog(pick(LINES.undo));
+    if (levelInfo(totalXp()).lv < lvBefore) toast('等级回到了 Lv.' + levelInfo(totalXp()).lv);
+    return;
+  }
+  attack(b, k);
 });
 $('rests').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
-  var d = day(today()), r = b.dataset.r, i = d.rests.indexOf(r);
-  if (i >= 0) d.rests.splice(i, 1); else { d.rests.push(r); toast('好好休息 +' + XP_REST); }
-  touch(today()); renderToday();
+  var d = day(today()), r = b.dataset.r, i = d.rests.indexOf(r), lvBefore = levelInfo(totalXp()).lv;
+  if (i >= 0) { d.rests.splice(i, 1); touch(today()); sfx('undo'); renderToday(); return; }
+  var e = d.energy ? ENERGY[d.energy] : null, leftBefore = e ? Math.max(0, e.hp - dayXp(d)) : null;
+  d.rests.push(r); touch(today());
+  var c = center(b); burst(c.x, c.y, { n: 20, speed: 4, up: true, g: -.02, colors: ['#46d99a', '#b7ffd9', '#fff', '#ffcf5a'] });
+  sfx('heal'); buzz(20);
+  var leftAfter = e ? Math.max(0, e.hp - dayXp(d)) : null;
+  renderToday(e && leftBefore > 0 && leftAfter === 0 ? 'kill' : null);
+  if (e && leftBefore > 0 && leftAfter === 0) { setTimeout(function () { sfx('win'); confetti(); flash(); setLog('🎁 宝箱掉落！讨伐数 +1'); }, 700); }
+  else setLog(pick(LINES.rest));
+  floatText('+' + XP_REST, 'heal');
+  if (levelInfo(totalXp()).lv > lvBefore) setTimeout(function () { showLevelUp(levelInfo(totalXp()).lv); }, 800);
 });
 $('saveNote').addEventListener('click', function () {
   var k = today(), d = day(k); d.note = $('note').value.trim(); touch(k);
-  if (token) { pushJournal(k); $('noteState').textContent = '保存中…'; }
-  else { $('noteState').textContent = '已保存在本机（解锁后会同步到 GitHub）'; toast('小结已保存'); }
+  sfx('save'); buzz(30);
+  var c = center($('saveNote')); burst(c.x, c.y, { n: 16, speed: 4, colors: ['#ff6b6b', '#a3172b', '#ffe08f'] });
+  if (token) { pushJournal(k); $('noteState').textContent = '信鸽出发中…'; }
+  else { $('noteState').textContent = '已封存在本机（解锁后会同步到 GitHub）'; toast('手记已封蜡保存 ✦'); }
 });
 
 $('cal').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
-  selDay = b.dataset.d; renderArchive();
+  sfx('click'); selDay = b.dataset.d; renderArchive();
 });
 
 $('qedit').addEventListener('input', function (ev) {
@@ -514,14 +931,14 @@ $('qedit').addEventListener('input', function (ev) {
 });
 $('qedit').addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-del]'); if (!b) return;
-  draft.splice(+b.dataset.del, 1); renderSetup();
+  draft.splice(+b.dataset.del, 1); sfx('undo'); renderSetup();
 });
-$('addQuest').addEventListener('click', function () { draft.push({ id: uid(), icon: '⭐', name: '', full: '', mini: '' }); renderSetup(); });
+$('addQuest').addEventListener('click', function () { draft.push({ id: uid(), icon: '⭐', name: '', full: '', mini: '' }); sfx('click'); renderSetup(); });
 $('saveQuests').addEventListener('click', function () {
   data.quests = draft.filter(function (q) { return q.name.trim(); }).map(function (q) {
-    return { id: q.id, icon: q.icon.trim() || '⭐', name: q.name.trim(), full: q.full.trim() || '完整版', mini: q.mini.trim() || '迷你版' };
+    return { id: q.id, icon: q.icon.trim() || '⭐', name: q.name.trim(), full: q.full.trim() || '全力完成', mini: q.mini.trim() || '做一点点' };
   });
-  data.questsT = Date.now(); persist(); draft = null; renderSetup(); renderToday(); toast('任务已保存');
+  data.questsT = Date.now(); persist(); draft = null; renderSetup(); renderToday(); sfx('save'); toast('委托板已更新 📌');
 });
 
 $('exportBtn').addEventListener('click', function () {
@@ -652,13 +1069,13 @@ function scheduleSync() { if (!token) return; clearTimeout(syncTimer); setSync('
 
 function journalText(k) {
   var d = day(k), e = d.energy ? ENERGY[d.energy] : null;
-  var done = data.quests.filter(function (q) { return d.done[q.id]; }).map(function (q) { return q.icon + ' ' + q.name + '（' + (d.done[q.id] === 'full' ? '完整版' : '迷你版') + '）'; });
-  return '# ' + k + ' · 能量日志\n\n' +
+  var done = data.quests.filter(function (q) { return d.done[q.id]; }).map(function (q) { return q.icon + ' ' + q.name + '（' + (d.done[q.id] === 'full' ? '全力出击' : '小试身手') + '）'; });
+  return '# ' + k + ' · 冒险手记\n\n' +
     '- 状态：' + (e ? e.icon + ' ' + e.label : '未选择') + '\n' +
-    '- 获得能量：' + dayXp(d) + (e ? (dayXp(d) >= e.hp ? '（🏆 击败' + e.name + '）' : '（' + e.name + '还剩 ' + (e.hp - dayXp(d)) + ' HP）') : '') + '\n' +
-    '- 完成：' + (done.join('、') || '无') + '\n' +
-    '- 真休息：' + (d.rests.join('、') || '无') + '\n\n' +
-    '## 小结\n\n' + (d.note || '（没写）') + '\n';
+    '- 获得能量：' + dayXp(d) + (e ? (dayXp(d) >= e.hp ? '（🏆 讨伐' + e.name + '）' : '（' + e.name + '还剩 ' + (e.hp - dayXp(d)) + ' HP）') : '') + '\n' +
+    '- 完成委托：' + (done.join('、') || '无') + '\n' +
+    '- 营火休憩：' + (d.rests.join('、') || '无') + '\n\n' +
+    '## 手记\n\n' + (d.note || '（没写）') + '\n';
 }
 function pushJournal(k) {
   var path = 'journal/' + k.slice(0, 7) + '/' + k + '.md';
@@ -670,13 +1087,13 @@ function pushJournal(k) {
     if (f && f.text === txt) return;
     return putFile(path, txt, f && f.sha, 'journal: ' + k);
   }).then(function () {
-    setSync('已同步 ✓', 'ok'); $('noteState').textContent = '已推送到 ' + CFG.repo + '/' + path; toast('小结已推送 ✓');
+    setSync('已同步 ✓', 'ok'); $('noteState').textContent = '🕊 已送达 ' + CFG.repo + '/' + path; toast('手记已送达公会档案馆 🕊');
   }, function (e) {
     setSync('同步失败', 'err'); $('noteState').textContent = '已存在本机，推送失败：' + e.message;
   });
 }
 
-function forget() { token = null; ssDel(LS_TOKEN); lsDel(LS_TOKEN); setSync('本地模式'); renderSync(); }
+function forget() { token = null; ssDel(LS_TOKEN); lsDel(LS_TOKEN); setSync('本地'); renderSync(); }
 function renderSync() {
   var hasVault = !!CFG.vault;
   $('unlockForm').classList.toggle('hide', !!token || !hasVault);
@@ -694,8 +1111,8 @@ $('unlock').addEventListener('click', function () {
   decryptVault(v, pw).then(function (tok) {
     token = tok; $('pw').value = '';
     if ($('remember').checked) lsSet(LS_TOKEN, tok); else ssSet(LS_TOKEN, tok);
-    renderSync(); toast('解锁成功'); return runSync();
-  }, function () { toast('密码不对'); }).then(function () { $('unlock').disabled = false; $('unlock').textContent = '解锁'; });
+    renderSync(); sfx('heal'); toast('公会大门已开启 🏰'); return runSync();
+  }, function () { sfx('undo'); toast('密码不对'); }).then(function () { $('unlock').disabled = false; $('unlock').textContent = '解锁'; });
 });
 $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('unlock').click(); });
 $('syncNow').addEventListener('click', runSync);
@@ -705,12 +1122,13 @@ $('lockNow').addEventListener('click', function () { forget(); toast('已锁定'
 var shownDay = today();
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState !== 'visible') return;
-  if (today() !== shownDay) { shownDay = today(); lastHp = null; render(); }
+  if (today() !== shownDay) { shownDay = today(); bossState = null; render(); setLog(pick(LINES.greet)); }
   if (token) runSync();
 });
 
 render();
-setSync(token ? '同步中…' : '本地模式');
+setLog(day(today()).energy ? (bossState === 'dead' ? pick(LINES.over) : ENERGY[day(today()).energy].name + '还在等着你。') : pick(LINES.greet));
+setSync(token ? '同步中…' : '本地');
 if (token) runSync();
 })();
 </script>
