@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>能量冒险</title>
+<meta name="robots" content="noindex">
+<script>
+  // 跟随博客 Butterfly 主题的深浅色设置
+  (function () {
+    try {
+      var raw = localStorage.getItem('theme');
+      var v = raw && (raw.charAt(0) === '{' ? JSON.parse(raw).value : raw);
+      if (v === 'dark' || v === 'light') document.documentElement.setAttribute('data-theme', v);
+    } catch (e) {}
+  })();
+</script>
+<style>
+:root {
+  --bg: #f4f1ea; --card: #ffffff; --ink: #2b2a33; --muted: #7a7684; --line: #e6e1d6;
+  --accent: #6c5ce7; --accent-soft: #ece9ff; --good: #2e9e6b; --good-soft: #e2f5ec;
+  --warn: #e17055; --hp: #e5484d; --hp-bg: #f6dfe0; --xp: #f5a524; --xp-bg: #f8ecd2;
+  --shadow: 0 2px 12px rgba(40, 30, 60, .07);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17161c; --card: #222129; --ink: #ecebf2; --muted: #9b98a8; --line: #34323d;
+    --accent: #9d8cff; --accent-soft: #2e2a4a; --good: #4cc38a; --good-soft: #1d3a2d;
+    --hp: #ff6b70; --hp-bg: #3e2426; --xp: #ffb84d; --xp-bg: #3b3020; --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17161c; --card: #222129; --ink: #ecebf2; --muted: #9b98a8; --line: #34323d;
+  --accent: #9d8cff; --accent-soft: #2e2a4a; --good: #4cc38a; --good-soft: #1d3a2d;
+  --hp: #ff6b70; --hp-bg: #3e2426; --xp: #ffb84d; --xp-bg: #3b3020; --shadow: none;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+.wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px 64px; }
+a { color: var(--accent); text-decoration: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+input, textarea { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; width: 100%; }
+textarea { min-height: 110px; resize: vertical; }
+.top { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.top h1 { font-size: 1.25rem; margin: 0; flex: 1; }
+.pill { font-size: .78rem; padding: 4px 10px; border-radius: 99px; background: var(--card); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.pill.ok { color: var(--good); border-color: var(--good); }
+.pill.err { color: var(--warn); border-color: var(--warn); }
+.icon-btn { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: var(--shadow); }
+.player { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: center; }
+.lv { grid-row: span 2; width: 58px; height: 58px; border-radius: 14px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; text-align: center; line-height: 1.1; font-weight: 700; }
+.lv small { display: block; font-size: .7rem; font-weight: 500; }
+.stats { display: flex; gap: 14px; flex-wrap: wrap; font-size: .88rem; color: var(--muted); }
+.stats b { color: var(--ink); }
+.bar { height: 10px; border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; border-radius: 99px; transition: width .5s ease; }
+.bar.xp { background: var(--xp-bg); } .bar.xp > i { background: var(--xp); }
+.bar.hp { background: var(--hp-bg); height: 14px; } .bar.hp > i { background: var(--hp); }
+.tabs { display: flex; gap: 6px; margin-bottom: 14px; }
+.tabs button { flex: 1; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 8px; }
+.tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+h2 { font-size: 1rem; margin: 0 0 10px; }
+.muted { color: var(--muted); font-size: .88rem; }
+.energy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.energy button { border: 2px solid var(--line); background: var(--bg); border-radius: 14px; padding: 10px 6px; text-align: center; }
+.energy button b { display: block; font-size: 1.4rem; }
+.energy button span { font-size: .78rem; color: var(--muted); }
+.energy button.on { border-color: var(--accent); background: var(--accent-soft); }
+.boss { display: flex; gap: 14px; align-items: center; }
+.boss .face { font-size: 3rem; line-height: 1; }
+.boss .face.hit { animation: hit .35s; }
+.boss .face.dead { filter: grayscale(1); opacity: .5; }
+@keyframes hit { 0%,100% { transform: none } 25% { transform: translateX(-8px) rotate(-8deg) } 75% { transform: translateX(8px) rotate(8deg) } }
+.boss .info { flex: 1; min-width: 0; }
+.boss .name { font-weight: 700; display: flex; justify-content: space-between; gap: 8px; }
+.win { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--good-soft); color: var(--good); font-weight: 600; }
+.quest { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.quest:first-of-type { border-top: 0; }
+.quest .qi { font-size: 1.5rem; width: 34px; text-align: center; }
+.quest .qn { flex: 1; min-width: 0; font-weight: 600; }
+.quest .qn small { display: block; font-weight: 400; color: var(--muted); font-size: .8rem; }
+.qbtns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.qb { border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 5px 10px; font-size: .82rem; white-space: nowrap; }
+.qb.hint { border-color: var(--accent); }
+.qb.done { background: var(--good); border-color: var(--good); color: #fff; }
+.qb[disabled] { opacity: .35; cursor: default; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--bg); border-radius: 99px; padding: 5px 12px; font-size: .85rem; }
+.chip.done { background: var(--good-soft); border-color: var(--good); color: var(--good); }
+.row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+.btn { border: 0; background: var(--accent); color: #fff; border-radius: 10px; padding: 8px 16px; font-weight: 600; }
+.btn.ghost { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+.btn.danger { background: var(--warn); }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.day { aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); font-size: .72rem; display: grid; place-items: center; color: var(--muted); padding: 0; }
+.day.l1 { background: color-mix(in srgb, var(--good) 25%, var(--bg)); color: var(--ink); }
+.day.l2 { background: color-mix(in srgb, var(--good) 50%, var(--bg)); color: var(--ink); }
+.day.l3 { background: var(--good); color: #fff; }
+.day.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+.day.today { font-weight: 700; }
+.detail { margin-top: 14px; white-space: pre-wrap; }
+.qedit { display: grid; grid-template-columns: 52px 1fr; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.qedit:first-of-type { border-top: 0; }
+.qedit .full { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(80px); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 99px; transition: transform .3s; font-size: .9rem; z-index: 9; max-width: calc(100% - 32px); text-align: center; }
+.toast.show { transform: translateX(-50%) translateY(0); }
+.hide { display: none !important; }
+label.f { display: block; font-size: .85rem; color: var(--muted); margin: 10px 0 4px; }
+code, .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .8rem; word-break: break-all; }
+ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
+@media (max-width: 520px) {
+  .quest { flex-wrap: wrap; }
+  .qbtns { width: 100%; justify-content: stretch; }
+  .qb { flex: 1; }
+  .qedit .full { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="/other/" title="返回">←</a>
+    <h1>⚔️ 能量冒险</h1>
+    <span id="sync" class="pill">本地模式</span>
+    <button class="icon-btn" id="lockBtn" title="解锁同步">🔒</button>
+  </div>
+
+  <div class="card player">
+    <div class="lv"><div><small>LV</small><span id="lvNum">1</span></div></div>
+    <div class="stats">
+      <span>累计能量 <b id="totalXp">0</b></span>
+      <span>连续打卡 <b id="streak">0</b> 天 🔥</span>
+      <span>击败怪物 <b id="kills">0</b></span>
+    </div>
+    <div>
+      <div class="bar xp"><i id="xpBar" style="width:0"></i></div>
+      <div class="muted" id="xpText"></div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button data-tab="today" class="on">今日</button>
+    <button data-tab="archive">归档</button>
+    <button data-tab="setup">任务</button>
+    <button data-tab="sync">⚙️ 同步</button>
+  </div>
+
+  <!-- 今日 -->
+  <section id="tab-today">
+    <div class="card">
+      <h2>今天的能量状态？</h2>
+      <div class="energy" id="energy"></div>
+      <p class="muted" id="energyTip" style="margin:10px 0 0"></p>
+    </div>
+
+    <div class="card" id="bossCard">
+      <div class="boss">
+        <div class="face" id="bossFace">❔</div>
+        <div class="info">
+          <div class="name"><span id="bossName">先选择今天的状态</span><span class="muted" id="bossHp"></span></div>
+          <div class="bar hp" style="margin-top:6px"><i id="hpBar" style="width:100%"></i></div>
+          <div class="muted" id="bossTip" style="margin-top:4px">怪物会根据你的能量状态出现</div>
+        </div>
+      </div>
+      <div class="win hide" id="winBox"></div>
+    </div>
+
+    <div class="card">
+      <h2>今日任务 <span class="muted">完整版 +20 · 迷你版 +8</span></h2>
+      <div id="quests"></div>
+    </div>
+
+    <div class="card">
+      <h2>真休息 <span class="muted">每项 +3，比打游戏更能回血</span></h2>
+      <div class="chips" id="rests"></div>
+    </div>
+
+    <div class="card">
+      <h2>今日小结</h2>
+      <textarea id="note" placeholder="今天做了什么？卡在哪里？明天想怎么调整？写一两句就好。"></textarea>
+      <div class="row">
+        <button class="btn" id="saveNote">保存小结</button>
+        <span class="muted" id="noteState"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 归档 -->
+  <section id="tab-archive" class="hide">
+    <div class="card">
+      <h2 id="calTitle">最近 5 周</h2>
+      <div class="grid" id="cal"></div>
+      <div class="detail" id="dayDetail"><span class="muted">点一下格子查看那天的记录</span></div>
+    </div>
+  </section>
+
+  <!-- 任务设置 -->
+  <section id="tab-setup" class="hide">
+    <div class="card">
+      <h2>我的任务</h2>
+      <p class="muted" style="margin-top:0">每个任务都准备一个完整版和一个迷你版。低能量日做迷你版也算赢。</p>
+      <div id="qedit"></div>
+      <div class="row">
+        <button class="btn ghost" id="addQuest">＋ 新任务</button>
+        <button class="btn" id="saveQuests">保存</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 同步设置 -->
+  <section id="tab-sync" class="hide">
+    <div class="card" id="unlockCard">
+      <h2>🔒 解锁同步</h2>
+      <p class="muted" style="margin-top:0" id="unlockHint"></p>
+      <div id="unlockForm">
+        <label class="f" for="pw">密码</label>
+        <input type="password" id="pw" autocomplete="current-password">
+        <div class="row">
+          <label class="muted"><input type="checkbox" id="remember" style="width:auto"> 在这台设备上记住（不用每次输入）</label>
+        </div>
+        <div class="row"><button class="btn" id="unlock">解锁</button></div>
+      </div>
+      <div id="lockedOut" class="hide">
+        <p>已连接 <code id="repoName"></code></p>
+        <div class="row">
+          <button class="btn ghost" id="syncNow">立即同步</button>
+          <button class="btn ghost" id="lockNow">锁定并清除本机记住的凭证</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>首次设置：生成加密凭证</h2>
+      <ol class="muted">
+        <li>在 GitHub 新建一个<b>私人</b>仓库，名字和 <code>config.js</code> 里的 repo 一致（现在是 <code>energy_home</code>），勾选 “Add a README” 让它有初始提交。</li>
+        <li>打开 GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token：Repository access 只选这个仓库，Permissions 里把 <b>Contents</b> 设为 <b>Read and write</b>。</li>
+        <li>把 token 和你想用的密码填在下面，点「加密」。token 只在你的浏览器里加密，不会发到任何地方。</li>
+        <li>把生成的内容粘贴到博客的 <code>source/other/energy/config.js</code> 里 <code>vault:</code> 后面（替换 <code>null</code>），然后重新部署博客。</li>
+      </ol>
+      <label class="f" for="tk">GitHub token</label>
+      <input type="password" id="tk" autocomplete="off">
+      <label class="f" for="pw1">设置密码（建议 12 位以上）</label>
+      <input type="password" id="pw1" autocomplete="new-password">
+      <label class="f" for="pw2">再输入一次</label>
+      <input type="password" id="pw2" autocomplete="new-password">
+      <div class="row"><button class="btn" id="encrypt">加密</button></div>
+      <div id="vaultOut" class="hide">
+        <label class="f">复制下面整段，替换 config.js 里的 <code>null</code>：</label>
+        <textarea id="vaultText" class="mono" readonly></textarea>
+        <div class="row"><button class="btn ghost" id="copyVault">复制</button></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>备份</h2>
+      <p class="muted" style="margin-top:0">没连 GitHub 时，数据只存在这个浏览器里。可以随时导出一份。</p>
+      <div class="row">
+        <button class="btn ghost" id="exportBtn">导出 JSON</button>
+        <label class="btn ghost" style="cursor:pointer">导入 JSON<input type="file" id="importFile" accept=".json,application/json" class="hide"></label>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script>
+(function () {
+'use strict';
+
+// ---------- 常量 ----------
+var XP_FULL = 20, XP_MINI = 8, XP_REST = 3;
+var ENERGY = {
+  high: { icon: '⚡', label: '高能量', desc: '干劲满满', hp: 60, boss: '🐉', name: '拖延巨龙', tip: '状态好！挑战完整版，但别一次全开。' },
+  mid:  { icon: '🌤️', label: '普通', desc: '还行', hp: 35, boss: '👹', name: '倦怠小怪', tip: '完整版和迷你版混着做，稳稳推进。' },
+  low:  { icon: '🌙', label: '低能量', desc: '没什么劲', hp: 15, boss: '🦠', name: '懒懒史莱姆', tip: '低能量日：做一两个迷你版就算赢，不用愧疚。' }
+};
+var RESTS = ['🚶 散步', '🚿 洗个澡', '🎧 安静听歌', '😴 小睡20分钟', '🧹 整理桌面', '💬 和朋友聊天', '🌿 发呆看窗外'];
+var DEFAULT_QUESTS = [
+  { id: 'sleep',  icon: '🌙', name: '早睡',     full: '23:30 前上床', mini: '睡前放下手机' },
+  { id: 'jp',     icon: '🗾', name: '日语',     full: '学习 30 分钟', mini: '背 5 个单词' },
+  { id: 'gym',    icon: '💪', name: '健身',     full: '完整训练',     mini: '散步 15 分钟' },
+  { id: 'guitar', icon: '🎸', name: '吉他',     full: '练一首曲子',   mini: '弹一首会的歌' },
+  { id: 'draw',   icon: '🎨', name: '绘画',     full: '完成一幅作品', mini: '速写 5 分钟' },
+  { id: 'game',   icon: '🕹️', name: '独立游戏', full: '开发 1 小时',  mini: '记下一个点子' }
+];
+var LS_DATA = 'energyQuest.data.v1', LS_TOKEN = 'energyQuest.token';
+var CFG = window.ENERGY_CONFIG || {};
+
+// ---------- 工具 ----------
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function pad(n) { return n < 10 ? '0' + n : '' + n; }
+function dkey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function today() { return dkey(new Date()); }
+function addDays(key, n) { var p = key.split('-'); var d = new Date(+p[0], p[1] - 1, +p[2] + n); return dkey(d); }
+function uid() { return 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+var toastTimer;
+function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2200); }
+
+function b64FromBytes(bytes) { var s = ''; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
+function bytesFromB64(b64) { var s = atob(b64.replace(/\s/g, '')); var a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
+function utf8ToB64(str) { return b64FromBytes(new TextEncoder().encode(str)); }
+function b64ToUtf8(b64) { return new TextDecoder().decode(bytesFromB64(b64)); }
+
+// ---------- 数据 ----------
+function blank() { return { v: 1, quests: DEFAULT_QUESTS.slice(), questsT: 0, days: {} }; }
+var data = (function () { try { var d = JSON.parse(lsGet(LS_DATA)); if (d && d.days) return d; } catch (e) {} return blank(); })();
+function day(key) { return data.days[key] || (data.days[key] = { energy: null, done: {}, rests: [], note: '', t: 0 }); }
+function touch(key) { day(key).t = Date.now(); persist(); }
+function persist() { lsSet(LS_DATA, JSON.stringify(data)); scheduleSync(); }
+
+function dayXp(d) {
+  if (!d) return 0;
+  var x = 0;
+  for (var k in d.done) x += d.done[k] === 'full' ? XP_FULL : XP_MINI;
+  return x + (d.rests ? d.rests.length : 0) * XP_REST;
+}
+function totalXp() { var x = 0; for (var k in data.days) x += dayXp(data.days[k]); return x; }
+function levelInfo(xp) { var lv = 1, need = 100; while (xp >= need) { xp -= need; lv++; need = 80 + lv * 20; } return { lv: lv, cur: xp, need: need }; }
+function streak() {
+  var k = today(), n = 0;
+  if (!dayXp(data.days[k])) k = addDays(k, -1);
+  while (dayXp(data.days[k]) > 0) { n++; k = addDays(k, -1); }
+  return n;
+}
+function kills() { var n = 0; for (var k in data.days) { var d = data.days[k]; if (d.energy && dayXp(d) >= ENERGY[d.energy].hp) n++; } return n; }
+
+// 按日期合并，两边都改过时以较新的为准
+function merge(local, remote) {
+  var out = { v: 1, days: {} };
+  var lq = local.questsT || 0, rq = remote.questsT || 0;
+  out.quests = rq > lq ? remote.quests : local.quests; out.questsT = Math.max(lq, rq);
+  var keys = {}; var k;
+  for (k in local.days) keys[k] = 1; for (k in remote.days) keys[k] = 1;
+  for (k in keys) {
+    var a = local.days[k], b = remote.days[k];
+    out.days[k] = !a ? b : !b ? a : ((b.t || 0) > (a.t || 0) ? b : a);
+  }
+  return out;
+}
+
+// ---------- 渲染 ----------
+var lastHp = null;
+function renderPlayer() {
+  var xp = totalXp(), li = levelInfo(xp);
+  $('lvNum').textContent = li.lv;
+  $('totalXp').textContent = xp;
+  $('streak').textContent = streak();
+  $('kills').textContent = kills();
+  $('xpBar').style.width = (li.cur / li.need * 100) + '%';
+  $('xpText').textContent = '距离 LV ' + (li.lv + 1) + ' 还需 ' + (li.need - li.cur) + ' 能量';
+}
+
+function renderToday() {
+  var d = day(today()), e = d.energy ? ENERGY[d.energy] : null;
+  $('energy').innerHTML = Object.keys(ENERGY).map(function (k) {
+    var v = ENERGY[k];
+    return '<button data-e="' + k + '" class="' + (d.energy === k ? 'on' : '') + '"><b>' + v.icon + '</b>' + v.label + '<br><span>' + v.desc + '</span></button>';
+  }).join('');
+  $('energyTip').textContent = e ? e.tip : '诚实选就好，状态低不是失败，只是今天的怪物比较小。';
+
+  var xp = dayXp(d);
+  if (e) {
+    var left = Math.max(0, e.hp - xp);
+    $('bossFace').textContent = e.boss;
+    $('bossFace').classList.toggle('dead', left === 0);
+    $('bossName').textContent = e.name;
+    $('bossHp').textContent = left + ' / ' + e.hp + ' HP';
+    $('hpBar').style.width = (left / e.hp * 100) + '%';
+    $('bossTip').textContent = left ? '完成任务造成伤害，今天已造成 ' + xp + ' 点' : '已击败！之后做的每件事都是额外收获';
+    $('winBox').classList.toggle('hide', left !== 0);
+    $('winBox').textContent = '🏆 打败了' + e.name + '！今天的你已经赢了。';
+    if (lastHp !== null && left < lastHp) { var f = $('bossFace'); f.classList.remove('hit'); void f.offsetWidth; f.classList.add('hit'); }
+    lastHp = left;
+  } else {
+    $('bossFace').textContent = '❔'; $('bossFace').classList.remove('dead');
+    $('bossName').textContent = '先选择今天的状态'; $('bossHp').textContent = '';
+    $('hpBar').style.width = '100%'; $('bossTip').textContent = '怪物会根据你的能量状态出现';
+    $('winBox').classList.add('hide'); lastHp = null;
+  }
+
+  var hint = d.energy === 'low' ? 'mini' : d.energy === 'high' ? 'full' : '';
+  $('quests').innerHTML = data.quests.map(function (q) {
+    var st = d.done[q.id];
+    function b(kind, txt, xp) {
+      var cls = 'qb' + (st === kind ? ' done' : (!st && hint === kind ? ' hint' : ''));
+      return '<button class="' + cls + '" data-q="' + esc(q.id) + '" data-k="' + kind + '"' + (st && st !== kind ? ' disabled' : '') + '>' + (st === kind ? '✓ ' : '') + esc(txt) + ' +' + xp + '</button>';
+    }
+    return '<div class="quest"><div class="qi">' + esc(q.icon) + '</div><div class="qn">' + esc(q.name) +
+      '</div><div class="qbtns">' + b('full', q.full, XP_FULL) + b('mini', q.mini, XP_MINI) + '</div></div>';
+  }).join('') || '<p class="muted">还没有任务，去「任务」页添加一个吧。</p>';
+
+  $('rests').innerHTML = RESTS.map(function (r) {
+    return '<button class="chip' + (d.rests.indexOf(r) >= 0 ? ' done' : '') + '" data-r="' + esc(r) + '">' + esc(r) + '</button>';
+  }).join('');
+
+  if (document.activeElement !== $('note')) $('note').value = d.note || '';
+  renderPlayer();
+}
+
+var selDay = null;
+function renderArchive() {
+  var t = today(), p = t.split('-'), now = new Date(+p[0], p[1] - 1, +p[2]);
+  var start = addDays(t, -(28 + ((now.getDay() + 6) % 7)));  // 从 4 周前的周一开始
+  var html = ['一', '二', '三', '四', '五', '六', '日'].map(function (w) { return '<div class="muted" style="text-align:center;font-size:.75rem">' + w + '</div>'; }).join('');
+  for (var k = start; k <= t; k = addDays(k, 1)) {
+    var d = data.days[k], xp = dayXp(d), lvl = 0;
+    if (xp > 0) { var hp = d.energy ? ENERGY[d.energy].hp : 35; lvl = xp >= hp ? 3 : xp >= hp / 2 ? 2 : 1; }
+    html += '<button class="day l' + lvl + (k === t ? ' today' : '') + (k === selDay ? ' sel' : '') + '" data-d="' + k + '" title="' + k + ' · ' + xp + ' 能量">' + (+k.slice(8)) + '</button>';
+  }
+  $('cal').innerHTML = html;
+  if (selDay) showDay(selDay);
+}
+function showDay(k) {
+  var d = data.days[k];
+  if (!d || (!dayXp(d) && !d.note && !d.energy)) { $('dayDetail').innerHTML = '<b>' + k + '</b><br><span class="muted">这天没有记录。没关系，回来就好。</span>'; return; }
+  var e = d.energy ? ENERGY[d.energy] : null, xp = dayXp(d);
+  var done = data.quests.filter(function (q) { return d.done[q.id]; }).map(function (q) { return esc(q.icon + ' ' + q.name) + '（' + (d.done[q.id] === 'full' ? '完整版' : '迷你版') + '）'; });
+  var extra = Object.keys(d.done).filter(function (id) { return !data.quests.some(function (q) { return q.id === id; }); }).length;
+  if (extra) done.push(extra + ' 个已删除的任务');
+  $('dayDetail').innerHTML =
+    '<b>' + k + '</b>' + (e ? ' · ' + e.icon + ' ' + e.label : '') + ' · ' + xp + ' 能量' +
+    (e ? (xp >= e.hp ? ' · 🏆 击败' + e.name : ' · 剩余 ' + (e.hp - xp) + ' HP') : '') +
+    '\n\n<span class="muted">完成：</span>' + (done.join('、') || '无') +
+    '\n<span class="muted">真休息：</span>' + (d.rests.length ? d.rests.map(esc).join('、') : '无') +
+    (d.note ? '\n\n<span class="muted">小结：</span>\n' + esc(d.note) : '');
+}
+
+var draft = null;
+function renderSetup() {
+  if (!draft) draft = data.quests.map(function (q) { return Object.assign({}, q); });
+  $('qedit').innerHTML = draft.map(function (q, i) {
+    return '<div class="qedit" data-i="' + i + '">' +
+      '<input data-f="icon" value="' + esc(q.icon) + '" aria-label="图标" style="text-align:center">' +
+      '<input data-f="name" value="' + esc(q.name) + '" placeholder="任务名称">' +
+      '<div class="full"><input data-f="full" value="' + esc(q.full) + '" placeholder="完整版（+20）">' +
+      '<input data-f="mini" value="' + esc(q.mini) + '" placeholder="迷你版（+8）">' +
+      '<button class="btn ghost" data-del="' + i + '" title="删除">🗑</button></div></div>';
+  }).join('');
+}
+
+function render() {
+  renderToday();
+  if (!$('tab-archive').classList.contains('hide')) renderArchive();
+}
+
+// ---------- 交互 ----------
+document.querySelector('.tabs').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+  ['today', 'archive', 'setup', 'sync'].forEach(function (t) { $('tab-' + t).classList.toggle('hide', t !== b.dataset.tab); });
+  if (b.dataset.tab === 'archive') renderArchive();
+  if (b.dataset.tab === 'setup') { draft = null; renderSetup(); }
+  if (b.dataset.tab === 'sync') renderSync();
+});
+$('lockBtn').addEventListener('click', function () { document.querySelector('[data-tab="sync"]').click(); });
+
+$('energy').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  var d = day(today()); d.energy = d.energy === b.dataset.e ? null : b.dataset.e;
+  lastHp = null; touch(today()); renderToday();
+});
+$('quests').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b || b.disabled) return;
+  var d = day(today()), id = b.dataset.q, k = b.dataset.k;
+  if (d.done[id] === k) { delete d.done[id]; toast('已撤销'); }
+  else { d.done[id] = k; toast('+' + (k === 'full' ? XP_FULL : XP_MINI) + ' 能量！'); }
+  touch(today()); renderToday();
+});
+$('rests').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  var d = day(today()), r = b.dataset.r, i = d.rests.indexOf(r);
+  if (i >= 0) d.rests.splice(i, 1); else { d.rests.push(r); toast('好好休息 +' + XP_REST); }
+  touch(today()); renderToday();
+});
+$('saveNote').addEventListener('click', function () {
+  var k = today(), d = day(k); d.note = $('note').value.trim(); touch(k);
+  if (token) { pushJournal(k); $('noteState').textContent = '保存中…'; }
+  else { $('noteState').textContent = '已保存在本机（解锁后会同步到 GitHub）'; toast('小结已保存'); }
+});
+
+$('cal').addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  selDay = b.dataset.d; renderArchive();
+});
+
+$('qedit').addEventListener('input', function (ev) {
+  var row = ev.target.closest('.qedit'); if (!row || !ev.target.dataset.f) return;
+  draft[+row.dataset.i][ev.target.dataset.f] = ev.target.value;
+});
+$('qedit').addEventListener('click', function (ev) {
+  var b = ev.target.closest('[data-del]'); if (!b) return;
+  draft.splice(+b.dataset.del, 1); renderSetup();
+});
+$('addQuest').addEventListener('click', function () { draft.push({ id: uid(), icon: '⭐', name: '', full: '', mini: '' }); renderSetup(); });
+$('saveQuests').addEventListener('click', function () {
+  data.quests = draft.filter(function (q) { return q.name.trim(); }).map(function (q) {
+    return { id: q.id, icon: q.icon.trim() || '⭐', name: q.name.trim(), full: q.full.trim() || '完整版', mini: q.mini.trim() || '迷你版' };
+  });
+  data.questsT = Date.now(); persist(); draft = null; renderSetup(); renderToday(); toast('任务已保存');
+});
+
+$('exportBtn').addEventListener('click', function () {
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = 'energy-' + today() + '.json'; a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+});
+$('importFile').addEventListener('change', function (ev) {
+  var f = ev.target.files[0]; if (!f) return;
+  f.text().then(function (txt) {
+    var d = JSON.parse(txt); if (!d || !d.days) throw new Error('bad');
+    data = merge(data, d); persist(); render(); toast('已导入并合并');
+  }).catch(function () { toast('文件格式不对'); });
+  ev.target.value = '';
+});
+
+// ---------- 加密凭证 ----------
+var ITER = 310000;
+function deriveKey(pw, salt) {
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: ITER, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  });
+}
+function encryptToken(tok, pw) {
+  var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  return deriveKey(pw, salt).then(function (key) {
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(tok));
+  }).then(function (ct) { return { v: 1, it: ITER, s: b64FromBytes(salt), i: b64FromBytes(iv), c: b64FromBytes(new Uint8Array(ct)) }; });
+}
+function decryptVault(vault, pw) {
+  return deriveKey(pw, bytesFromB64(vault.s)).then(function (key) {
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytesFromB64(vault.i) }, key, bytesFromB64(vault.c));
+  }).then(function (pt) { return new TextDecoder().decode(pt); });
+}
+
+$('encrypt').addEventListener('click', function () {
+  var tk = $('tk').value.trim(), p1 = $('pw1').value, p2 = $('pw2').value;
+  if (!tk) return toast('先填 token');
+  if (p1.length < 8) return toast('密码至少 8 位，建议 12 位以上');
+  if (p1 !== p2) return toast('两次密码不一样');
+  if (!window.crypto || !crypto.subtle) return toast('需要在 https 或 localhost 下使用');
+  encryptToken(tk, p1).then(function (v) {
+    $('vaultText').value = JSON.stringify(v);
+    $('vaultOut').classList.remove('hide');
+    $('tk').value = ''; $('pw1').value = ''; $('pw2').value = '';
+    toast('已加密，复制到 config.js');
+  });
+});
+$('copyVault').addEventListener('click', function () {
+  var t = $('vaultText'); t.select();
+  (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { toast('已复制'); }, function () { document.execCommand('copy'); toast('已复制'); });
+});
+
+// ---------- GitHub 同步 ----------
+var token = ssGet(LS_TOKEN) || lsGet(LS_TOKEN);
+var dataSha = null, syncTimer = null, syncing = Promise.resolve();
+
+function setSync(text, cls) { var s = $('sync'); s.textContent = text; s.className = 'pill' + (cls ? ' ' + cls : ''); $('lockBtn').textContent = token ? '🔓' : '🔒'; }
+function api(path, opt) {
+  opt = opt || {};
+  var url = 'https://api.github.com/repos/' + encodeURIComponent(CFG.owner) + '/' + encodeURIComponent(CFG.repo) + '/contents/' + path;
+  if (!opt.method) url += '?ref=' + encodeURIComponent(CFG.branch || 'main') + '&t=' + Date.now();
+  return fetch(url, {
+    method: opt.method || 'GET', cache: 'no-store',
+    headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    body: opt.body ? JSON.stringify(opt.body) : undefined
+  }).then(function (r) {
+    if (r.status === 404 && !opt.method) return null;
+    if (r.status === 401) { forget(); throw new Error('凭证失效，请重新解锁'); }
+    if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { var e = new Error(j.message || ('HTTP ' + r.status)); e.status = r.status; throw e; });
+    return r.json();
+  });
+}
+function getFile(path) { return api(path).then(function (j) { return j ? { sha: j.sha, text: b64ToUtf8(j.content) } : null; }); }
+function putFile(path, text, sha, msg) {
+  var body = { message: msg, content: utf8ToB64(text), branch: CFG.branch || 'main' };
+  if (sha) body.sha = sha;
+  return api(path, { method: 'PUT', body: body });
+}
+
+// 拉取 → 合并 → 推送（只有内容变了才推）
+function syncData(retry) {
+  return getFile('data.json').then(function (f) {
+    var remote = f ? JSON.parse(f.text) : null;
+    var merged = remote ? merge(data, remote) : data;
+    var before = JSON.stringify(data);
+    data = merged; lsSet(LS_DATA, JSON.stringify(data));
+    if (JSON.stringify(data) !== before) render();
+    var out = JSON.stringify(data, null, 1);
+    if (f && JSON.stringify(remote, null, 1) === out) { dataSha = f.sha; return; }
+    return putFile('data.json', out, f && f.sha, 'energy: ' + today() + ' 打卡').then(function (r) { dataSha = r.content.sha; });
+  }).catch(function (e) {
+    if ((e.status === 409 || e.status === 422) && !retry) return syncData(true);
+    throw e;
+  });
+}
+function runSync() {
+  if (!token) return Promise.resolve();
+  setSync('同步中…');
+  syncing = syncing.then(syncData).then(function () {
+    setSync('已同步 ✓', 'ok');
+  }, function (e) { setSync('同步失败', 'err'); toast('同步失败：' + e.message); });
+  return syncing;
+}
+function scheduleSync() { if (!token) return; clearTimeout(syncTimer); setSync('待同步…'); syncTimer = setTimeout(runSync, 2500); }
+
+function journalText(k) {
+  var d = day(k), e = d.energy ? ENERGY[d.energy] : null;
+  var done = data.quests.filter(function (q) { return d.done[q.id]; }).map(function (q) { return q.icon + ' ' + q.name + '（' + (d.done[q.id] === 'full' ? '完整版' : '迷你版') + '）'; });
+  return '# ' + k + ' · 能量日志\n\n' +
+    '- 状态：' + (e ? e.icon + ' ' + e.label : '未选择') + '\n' +
+    '- 获得能量：' + dayXp(d) + (e ? (dayXp(d) >= e.hp ? '（🏆 击败' + e.name + '）' : '（' + e.name + '还剩 ' + (e.hp - dayXp(d)) + ' HP）') : '') + '\n' +
+    '- 完成：' + (done.join('、') || '无') + '\n' +
+    '- 真休息：' + (d.rests.join('、') || '无') + '\n\n' +
+    '## 小结\n\n' + (d.note || '（没写）') + '\n';
+}
+function pushJournal(k) {
+  var path = 'journal/' + k.slice(0, 7) + '/' + k + '.md';
+  clearTimeout(syncTimer);
+  syncing = syncing.then(function () { return syncData(); }).then(function () {
+    return getFile(path);
+  }).then(function (f) {
+    var txt = journalText(k);
+    if (f && f.text === txt) return;
+    return putFile(path, txt, f && f.sha, 'journal: ' + k);
+  }).then(function () {
+    setSync('已同步 ✓', 'ok'); $('noteState').textContent = '已推送到 ' + CFG.repo + '/' + path; toast('小结已推送 ✓');
+  }, function (e) {
+    setSync('同步失败', 'err'); $('noteState').textContent = '已存在本机，推送失败：' + e.message;
+  });
+}
+
+function forget() { token = null; ssDel(LS_TOKEN); lsDel(LS_TOKEN); setSync('本地模式'); renderSync(); }
+function renderSync() {
+  var hasVault = !!CFG.vault;
+  $('unlockForm').classList.toggle('hide', !!token || !hasVault);
+  $('lockedOut').classList.toggle('hide', !token);
+  $('repoName').textContent = CFG.owner + '/' + CFG.repo;
+  $('unlockHint').textContent = token ? '' : hasVault ? '输入你设定的密码，数据会同步到私人仓库 ' + CFG.owner + '/' + CFG.repo + '。' : '还没设置加密凭证。先完成下面的「首次设置」，现在数据只存在这个浏览器里。';
+}
+$('unlock').addEventListener('click', function () {
+  var pw = $('pw').value; if (!pw) return;
+  var v = CFG.vault; if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) {} }
+  $('unlock').disabled = true; $('unlock').textContent = '解锁中…';
+  decryptVault(v, pw).then(function (tok) {
+    token = tok; $('pw').value = '';
+    if ($('remember').checked) lsSet(LS_TOKEN, tok); else ssSet(LS_TOKEN, tok);
+    renderSync(); toast('解锁成功'); return runSync();
+  }, function () { toast('密码不对'); }).then(function () { $('unlock').disabled = false; $('unlock').textContent = '解锁'; });
+});
+$('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('unlock').click(); });
+$('syncNow').addEventListener('click', runSync);
+$('lockNow').addEventListener('click', function () { forget(); toast('已锁定'); });
+
+// 换到新的一天时自动刷新
+var shownDay = today();
+document.addEventListener('visibilitychange', function () {
+  if (document.visibilityState !== 'visible') return;
+  if (today() !== shownDay) { shownDay = today(); lastHp = null; render(); }
+  if (token) runSync();
+});
+
+render();
+setSync(token ? '同步中…' : '本地模式');
+if (token) runSync();
+})();
+</script>
+</body>
+</html>
