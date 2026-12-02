@@ -3,251 +3,408 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>冒险者公会</title>
+<title>能量远征</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#120f1f">
+<meta name="theme-color" content="#151236">
 <style>
 :root {
-  --night: #0e0b18; --night2: #1a1430; --panel: #221b35; --panel2: #191428;
-  --gold: #f4c75b; --gold2: #d39a2c; --gold-dim: rgba(244, 199, 91, .28);
-  --parch: #f2e3c0; --parch2: #e3cc98; --ink: #3b2814; --ink-soft: #7a5f3c;
-  --text: #f6eedb; --muted: #b5a789; --blood: #e0384b; --blood-bg: #3a1620;
+  --night: #151236; --night2: #221c48;
+  --gold: #f4c75b; --gold2: #d39a2c; --gold-hi: #fff1c2; --gold-dim: rgba(244, 199, 91, .3);
+  --parch: #f4e6c4; --parch2: #e6cf9c; --ink: #3b2814; --ink-soft: #7a5f3c;
+  --text: #f8f0dc; --muted: #c2b59a; --blood: #e0384b; --blood-bg: #3a1620;
   --emerald: #46d99a; --ember: #ff8a3d; --sky: #7cc4ff; --violet: #a98bff;
+  --wood: #6e452a; --wood2: #4a2d1a;
   --serif: "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", "SimSun", serif;
   --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --frame: 0 0 0 1px #3a2410, 0 0 0 3px #d9ab55, 0 0 0 4px #5a3a18, 0 14px 34px rgba(5, 2, 20, .55);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background: var(--night); }
-body {
-  margin: 0; min-height: 100vh; color: var(--text); font: 15px/1.6 var(--sans);
-  background:
-    radial-gradient(1200px 600px at 10% -10%, rgba(255, 138, 61, .16), transparent 60%),
-    radial-gradient(900px 500px at 110% 10%, rgba(169, 139, 255, .14), transparent 60%),
-    radial-gradient(800px 600px at 50% 120%, rgba(244, 199, 91, .10), transparent 60%),
-    linear-gradient(180deg, var(--night2), var(--night) 70%);
-  background-attachment: fixed; overflow-x: hidden;
-}
-body::before { /* 星空 */
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .55;
-  background-image:
-    radial-gradient(1px 1px at 20px 30px, #fff, transparent), radial-gradient(1px 1px at 120px 80px, #ffe9b0, transparent),
-    radial-gradient(1.5px 1.5px at 200px 150px, #fff, transparent), radial-gradient(1px 1px at 300px 40px, #cfd8ff, transparent),
-    radial-gradient(1px 1px at 380px 210px, #fff, transparent), radial-gradient(1.5px 1.5px at 60px 260px, #ffe9b0, transparent);
-  background-size: 420px 300px; animation: twinkle 6s ease-in-out infinite alternate;
-}
-@keyframes twinkle { to { opacity: .25; } }
+body { margin: 0; min-height: 100vh; color: var(--text); font: 15px/1.6 var(--sans); background: var(--night); overflow-x: hidden; }
+#backdrop { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#backdrop svg { width: 100%; height: 100%; display: block; }
+#backdrop .star { animation: twk 3.4s ease-in-out infinite alternate; }
+@keyframes twk { to { opacity: .2; } }
 a { color: var(--gold); text-decoration: none; }
-button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
 input, textarea {
   font: inherit; color: var(--text); background: rgba(0, 0, 0, .3); border: 1px solid var(--gold-dim);
   border-radius: 10px; padding: 9px 12px; width: 100%; outline: none; transition: border-color .2s, box-shadow .2s;
 }
 input:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(244, 199, 91, .15); }
-.wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 14px 16px 80px; }
+.wrap { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 12px 16px calc(110px + env(safe-area-inset-bottom)); }
 .wrap.shake { animation: shake .4s cubic-bezier(.36, .07, .19, .97); }
 .wrap.shake-big { animation: shake .6s cubic-bezier(.36, .07, .19, .97); }
 @keyframes shake { 10%, 90% { transform: translate(-2px, 1px) } 20%, 80% { transform: translate(4px, -2px) } 30%, 50%, 70% { transform: translate(-6px, 2px) } 40%, 60% { transform: translate(6px, -1px) } }
 .hide { display: none !important; }
-
-/* ---------- 顶栏 ---------- */
-.top { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.top .back { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, .05); border: 1px solid var(--gold-dim); color: var(--gold); }
-.crest { flex: 1; text-align: center; line-height: 1.15; }
-.crest h1 {
-  margin: 0; font: 900 1.7rem/1.2 var(--serif); letter-spacing: .25em; padding-left: .25em;
-  background: linear-gradient(180deg, #fff6d6, var(--gold) 45%, var(--gold2)); -webkit-background-clip: text; background-clip: text; color: transparent;
-  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .5)) drop-shadow(0 0 18px rgba(244, 199, 91, .35));
-}
-.crest small { font-size: .66rem; letter-spacing: .4em; color: var(--muted); }
-.pill { font-size: .72rem; padding: 4px 10px; border-radius: 99px; background: rgba(0, 0, 0, .3); border: 1px solid var(--gold-dim); color: var(--muted); white-space: nowrap; }
-.pill.ok { color: var(--emerald); border-color: rgba(70, 217, 154, .5); }
-.pill.err { color: var(--blood); border-color: var(--blood); }
-.icon-btn { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, .05); border: 1px solid var(--gold-dim); }
-.top-right { display: flex; gap: 6px; align-items: center; }
-
-/* ---------- 面板 ---------- */
-.panel {
-  position: relative; border-radius: 18px; padding: 18px; margin-bottom: 16px;
-  background: linear-gradient(160deg, rgba(48, 38, 76, .92), rgba(25, 20, 40, .95));
-  border: 1px solid var(--gold-dim);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .06);
-}
-.panel::before, .panel::after { /* 金色包角 */
-  content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--gold); opacity: .7; pointer-events: none;
-}
-.panel::before { top: 6px; left: 6px; border-right: 0; border-bottom: 0; border-radius: 6px 0 0 0; }
-.panel::after { bottom: 6px; right: 6px; border-left: 0; border-top: 0; border-radius: 0 0 6px 0; }
-.ptitle { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font: 700 1.05rem var(--serif); color: var(--gold); letter-spacing: .08em; }
-.ptitle::before { content: "◆"; font-size: .7rem; }
-.ptitle .sub { font: 400 .78rem var(--sans); color: var(--muted); letter-spacing: 0; }
 .muted { color: var(--muted); font-size: .86rem; }
 
-/* ---------- 冒险者执照 ---------- */
-.license { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; }
-.rank {
-  width: 76px; height: 86px; display: grid; place-items: center; position: relative;
-  clip-path: polygon(50% 0, 100% 18%, 100% 72%, 50% 100%, 0 72%, 0 18%);
-  background: linear-gradient(160deg, var(--rk1, #c9c2b3), var(--rk2, #6f6a60));
-  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .25);
+/* ---------- 华丽边框 ---------- */
+.frame {
+  position: relative; border-radius: 16px; margin: 30px 0 22px; padding: 26px 16px 18px;
+  background: radial-gradient(120% 80% at 50% 0%, rgba(120, 90, 170, .28), transparent 60%), linear-gradient(170deg, #2d2550, #1c1734 70%);
+  box-shadow: var(--frame);
 }
-.rank b { font: 900 2.2rem/1 var(--serif); color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 0 12px rgba(255, 255, 255, .5); }
-.rank i { position: absolute; bottom: 12px; font-style: normal; font-size: .62rem; letter-spacing: .1em; color: rgba(255, 255, 255, .9); }
-.rank-wrap { filter: drop-shadow(0 6px 14px var(--rkglow, rgba(255, 255, 255, .15))); }
-.who .title { font: 700 1.1rem var(--serif); }
-.who .title em { font-style: normal; color: var(--gold); margin-left: 6px; font-size: .9rem; }
-.xpbar { height: 12px; border-radius: 99px; background: rgba(0, 0, 0, .45); border: 1px solid rgba(244, 199, 91, .25); overflow: hidden; margin: 8px 0 4px; position: relative; }
-.xpbar i {
-  display: block; height: 100%; border-radius: 99px; transition: width .8s cubic-bezier(.2, .9, .3, 1.2);
-  background: linear-gradient(90deg, var(--gold2), var(--gold), #fff3c4); position: relative; overflow: hidden;
+.frame::before, .frame::after {
+  content: ""; position: absolute; top: -9px; width: 46px; height: 46px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Cpath d='M4 42 L4 12 Q4 4 12 4 L42 4' fill='none' stroke='%235a3a18' stroke-width='6'/%3E%3Cpath d='M4 42 L4 12 Q4 4 12 4 L42 4' fill='none' stroke='%23f4c75b' stroke-width='3'/%3E%3Ccircle cx='9' cy='9' r='5' fill='%23ffe9a6' stroke='%235a3a18' stroke-width='2'/%3E%3Cpath d='M14 14 Q22 10 24 18 Q18 16 14 14Z M14 14 Q10 22 18 24 Q16 18 14 14Z' fill='%23f4c75b'/%3E%3C/svg%3E") no-repeat;
 }
-.xpbar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .7) 50%, transparent 70%); transform: translateX(-100%); animation: sheen 2.6s ease-in-out infinite; }
+.frame::before { left: -9px; }
+.frame::after { right: -9px; transform: scaleX(-1); }
+.ribbon {
+  position: absolute; left: 50%; top: 0; transform: translate(-50%, -55%); z-index: 3; margin: 0; white-space: nowrap;
+  padding: 6px 30px 7px; font: 900 1rem/1.2 var(--serif); letter-spacing: .22em; color: #3a2108;
+  background: linear-gradient(180deg, #fff0bc, #f4c75b 55%, #c98d2a);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .4));
+}
+.ribbon small { font: 600 .68rem var(--sans); letter-spacing: .05em; opacity: .75; margin-left: 4px; }
+.sub-line { text-align: center; margin: -6px 0 12px; font-size: .78rem; color: var(--muted); }
+
+/* ---------- 顶部 HUD ---------- */
+.hud { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; margin-bottom: 14px;
+  background: linear-gradient(170deg, rgba(52, 40, 92, .92), rgba(26, 20, 48, .94)); box-shadow: var(--frame); }
+.hud .back { position: absolute; left: -6px; top: -10px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: .9rem;
+  background: #2a2148; color: var(--gold); box-shadow: 0 0 0 2px #d9ab55; z-index: 2; }
+.avatar { position: relative; flex: none; width: 70px; height: 70px; border-radius: 50%; overflow: hidden; cursor: pointer;
+  background: radial-gradient(circle at 50% 35%, #ffeec8, #e9b866 60%, #a46a20); box-shadow: 0 0 0 3px #5a3a18, 0 0 0 5px var(--gold), 0 6px 18px rgba(0, 0, 0, .5); }
+.avatar svg { width: 100%; height: 100%; display: block; }
+.av-wrap { position: relative; flex: none; }
+.av-rank { position: absolute; right: -8px; bottom: -6px; width: 30px; height: 34px; display: grid; place-items: center; font: 900 1rem/1 var(--serif); color: #fff;
+  clip-path: polygon(50% 0, 100% 22%, 100% 74%, 50% 100%, 0 74%, 0 22%); background: linear-gradient(160deg, var(--rk1, #c9c2b3), var(--rk2, #6f6a60));
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .5); }
+.who { flex: 1; min-width: 0; }
+.who .nm { display: flex; align-items: baseline; gap: 8px; font: 800 1.05rem var(--serif); white-space: nowrap; }
+.who .nm em { font-style: normal; color: var(--gold); font-size: .85rem; }
+.xpbar { height: 10px; border-radius: 99px; background: rgba(0, 0, 0, .5); box-shadow: inset 0 0 0 1px rgba(244, 199, 91, .35); overflow: hidden; margin: 5px 0 3px; }
+.xpbar i { display: block; height: 100%; border-radius: 99px; transition: width .8s cubic-bezier(.2, .9, .3, 1.2); background: linear-gradient(90deg, #c98d2a, var(--gold), #fff3c4); position: relative; overflow: hidden; }
+.xpbar i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .75) 50%, transparent 70%); transform: translateX(-100%); animation: sheen 2.6s ease-in-out infinite; }
 @keyframes sheen { 60%, 100% { transform: translateX(100%); } }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
-.stat { min-width: 0; padding: 6px 8px; border-radius: 10px; background: rgba(0, 0, 0, .25); border: 1px solid rgba(255, 255, 255, .06); }
-.stat > span { display: block; font-size: .7rem; color: var(--muted); white-space: nowrap; }
-.stat b { font: 700 1.15rem var(--serif); white-space: nowrap; }
-.stat.pop b { animation: pop .5s; display: inline-block; }
-@keyframes pop { 40% { transform: scale(1.5); color: var(--gold); } }
+.xptext { font-size: .7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chips { display: flex; gap: 6px; margin-top: 5px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 7px; border-radius: 99px; font: 700 .76rem var(--serif); background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(244, 199, 91, .25); white-space: nowrap; }
+.chip i { font-style: normal; font-size: .8rem; }
+.chip.pw { color: #ffe08f; }
+.chip.pop { animation: pop .5s; }
+@keyframes pop { 40% { transform: scale(1.3); color: var(--gold); } }
+.hud-r { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.hud-r .row2 { display: flex; gap: 6px; }
+.icon-btn { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px var(--gold-dim); font-size: .9rem; }
+.pill { font-size: .68rem; padding: 2px 9px; border-radius: 99px; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px var(--gold-dim); color: var(--muted); white-space: nowrap; }
+.pill.ok { color: var(--emerald); box-shadow: inset 0 0 0 1px rgba(70, 217, 154, .5); }
+.pill.err { color: var(--blood); box-shadow: inset 0 0 0 1px var(--blood); }
 
-/* ---------- 标签页 ---------- */
-.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px; position: sticky; top: 0; z-index: 5; padding: 8px 0; background: linear-gradient(var(--night2) 70%, transparent); }
-.tabs button { padding: 9px 4px; border-radius: 12px; background: rgba(255, 255, 255, .04); border: 1px solid rgba(244, 199, 91, .18); color: var(--muted); font-size: .88rem; transition: all .2s; }
-.tabs button .ti { display: block; font-size: 1.15rem; line-height: 1.2; }
-.tabs button.on { color: #2b1b07; background: linear-gradient(180deg, #ffe39a, var(--gold) 50%, var(--gold2)); border-color: var(--gold); box-shadow: 0 4px 16px rgba(244, 199, 91, .3); font-weight: 700; }
-
-/* ---------- 今日状态 ---------- */
-.energy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.ecard {
-  position: relative; padding: 14px 8px 12px; border-radius: 14px; text-align: center; overflow: hidden;
-  background: rgba(0, 0, 0, .28); border: 1px solid rgba(255, 255, 255, .08); transition: transform .2s, border-color .2s, box-shadow .2s;
-}
-.ecard:hover { transform: translateY(-3px); }
-.ecard:active { transform: scale(.96); }
-.ecard .ei { font-size: 2rem; display: block; transition: transform .3s; }
-.ecard b { display: block; font: 700 .98rem var(--serif); margin-top: 2px; }
-.ecard span { font-size: .72rem; color: var(--muted); }
-.ecard.on { border-color: var(--ec); box-shadow: 0 0 0 1px var(--ec), 0 0 24px color-mix(in srgb, var(--ec) 45%, transparent); background: color-mix(in srgb, var(--ec) 14%, rgba(0, 0, 0, .3)); }
-.ecard.on .ei { transform: scale(1.18); animation: bob 2s ease-in-out infinite; }
-.ecard[data-e="high"] { --ec: var(--ember); } .ecard[data-e="mid"] { --ec: var(--sky); } .ecard[data-e="low"] { --ec: var(--violet); }
-.tip { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: rgba(244, 199, 91, .07); border-left: 3px solid var(--gold); font-size: .88rem; color: #e9dcbb; }
-
-/* ---------- 战斗场 ---------- */
-.arena {
-  position: relative; overflow: hidden; padding: 18px 18px 16px; min-height: 280px;
-  background:
-    radial-gradient(260px 140px at 50% 72%, rgba(0, 0, 0, .55), transparent 70%),
-    radial-gradient(420px 260px at 50% 35%, color-mix(in srgb, var(--aura, #a98bff) 35%, transparent), transparent 70%),
-    linear-gradient(180deg, rgba(40, 30, 70, .95), rgba(20, 14, 32, .98));
-}
-.arena .rays { position: absolute; left: 50%; top: 40%; width: 700px; height: 700px; margin: -350px 0 0 -350px; pointer-events: none; opacity: 0; transition: opacity .6s;
-  background: repeating-conic-gradient(from 0deg, rgba(255, 224, 140, .22) 0 8deg, transparent 8deg 22deg); animation: spin 18s linear infinite; mask: radial-gradient(circle, #000 10%, transparent 65%); -webkit-mask: radial-gradient(circle, #000 10%, transparent 65%); }
-.arena.won .rays { opacity: 1; }
+/* ---------- 远征场景 ---------- */
+.scene { position: relative; aspect-ratio: 10 / 7; border-radius: 16px; overflow: hidden; box-shadow: var(--frame); background: #2a3a5a; isolation: isolate; user-select: none; -webkit-user-select: none; }
+.scene > .layer { position: absolute; inset: 0; }
+.scene-svg { width: 100%; height: 100%; display: block; }
+.scene-svg .cloud { animation: drift linear infinite; }
+@keyframes drift { from { transform: translateX(-90px); } to { transform: translateX(480px); } }
+.scene-svg .star { animation: twk 2.6s ease-in-out infinite alternate; }
+.scene-svg .island { animation: islandF 6s ease-in-out infinite; }
+@keyframes islandF { 50% { transform: translateY(-5px); } }
+.scene-svg .spin { animation: spin 7s linear infinite; }
+.scene-svg .ray { animation: rayP 5s ease-in-out infinite alternate; }
+@keyframes rayP { from { opacity: .05; } to { opacity: .18; } }
+.scene-svg .wave { animation: wv 2.6s ease-in-out infinite alternate; }
+@keyframes wv { to { transform: translateX(6px); opacity: .3; } }
+.scene-svg .boat { animation: boat 40s ease-in-out infinite alternate; }
+@keyframes boat { to { transform: translateX(140px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
-.plate { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.plate .bn { font: 900 1.15rem var(--serif); letter-spacing: .06em; }
-.plate .bn small { display: block; font: 400 .7rem var(--sans); color: var(--muted); letter-spacing: .1em; }
-.plate .hpn { font: 700 .95rem var(--serif); color: #ffb3bb; font-variant-numeric: tabular-nums; }
-.hpbar { position: relative; height: 16px; border-radius: 6px; background: var(--blood-bg); border: 1px solid rgba(255, 255, 255, .15); overflow: hidden; margin-top: 8px; }
+.fx { overflow: hidden; pointer-events: none; }
+.pt { position: absolute; width: 7px; height: 7px; pointer-events: none; }
+.pt-petal { background: #ffd8e8; border-radius: 70% 0 70% 0; animation: fall linear infinite; box-shadow: 0 0 2px rgba(255, 255, 255, .6); }
+.pt-snow { width: 5px; height: 5px; background: #fff; border-radius: 50%; animation: fall linear infinite; opacity: .9; }
+@keyframes fall { from { transform: translate(0, 0) rotate(0) scale(var(--s)); } to { transform: translate(var(--dx), 640px) rotate(600deg) scale(var(--s)); } }
+.pt-firefly, .pt-mote, .pt-sparkle { width: 4px; height: 4px; border-radius: 50%; animation: wander ease-in-out infinite alternate; }
+.pt-firefly { background: #fff6a8; box-shadow: 0 0 8px 3px rgba(255, 236, 120, .7); }
+.pt-mote { background: #fff; box-shadow: 0 0 8px 3px rgba(200, 220, 255, .6); }
+.pt-sparkle { background: #fff; box-shadow: 0 0 6px 2px rgba(255, 255, 255, .8); }
+@keyframes wander { 0% { transform: translate(0, 0) scale(var(--s)); opacity: .1; } 50% { opacity: 1; } 100% { transform: translate(var(--dx), -50px) scale(var(--s)); opacity: .2; } }
+
+.sc-top { position: absolute; left: 0; right: 0; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 10px; pointer-events: none; }
+.sc-top > * { pointer-events: auto; }
+.region { padding: 4px 14px 5px 10px; border-radius: 4px 99px 99px 4px; background: linear-gradient(90deg, rgba(30, 20, 60, .82), rgba(30, 20, 60, .45)); box-shadow: inset 3px 0 0 var(--gold); line-height: 1.25; }
+.region b { display: block; font: 900 .98rem var(--serif); letter-spacing: .12em; color: var(--gold-hi); text-shadow: 0 1px 0 #000; }
+.region span { font-size: .68rem; color: #e5d8ff; letter-spacing: .05em; }
+.stance-chip { margin-top: 6px; display: inline-flex; align-items: center; gap: 5px; font-size: .72rem; padding: 2px 10px 2px 6px; border-radius: 99px; background: rgba(20, 14, 40, .7); box-shadow: inset 0 0 0 1px var(--ac, var(--gold)); color: #fff; }
+.mplate { min-width: 0; width: min(52%, 260px); padding: 6px 10px 8px; border-radius: 12px; background: rgba(20, 12, 38, .78); box-shadow: inset 0 0 0 1px rgba(255, 140, 150, .35); text-align: right; }
+.mplate .mn { font: 900 .92rem/1.25 var(--serif); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mplate .ms { font-size: .66rem; color: #ffc8cf; display: flex; justify-content: space-between; gap: 6px; }
+.hpbar { position: relative; height: 12px; border-radius: 6px; background: var(--blood-bg); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); overflow: hidden; margin-top: 4px; }
 .hpbar .ghost { position: absolute; inset: 0 auto 0 0; background: #fff2c8; transition: width .9s ease .35s; }
-.hpbar .front { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #ff7a86, var(--blood) 60%, #9b1730); transition: width .25s ease-out; }
-.hpbar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 18px, rgba(0, 0, 0, .25) 18px 20px); }
-.stage { position: relative; height: 170px; display: grid; place-items: center; }
-.monster { font-size: 104px; line-height: 1; position: relative; z-index: 2; animation: bob 2.4s ease-in-out infinite; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55)); user-select: none; }
-.monster.enter { animation: enter .9s cubic-bezier(.2, 1.4, .4, 1) both; }
-.monster.hit { animation: hurt .42s; }
-.monster.dead { animation: die 1.1s forwards; }
-.monster.chest { animation: chest 1s cubic-bezier(.2, 1.6, .4, 1) both, bob 2.4s 1s ease-in-out infinite; }
-@keyframes bob { 50% { transform: translateY(-10px); } }
-@keyframes enter { 0% { transform: translateY(40px) scale(.2); opacity: 0; filter: brightness(4) blur(6px); } 70% { transform: translateY(-8px) scale(1.12); opacity: 1; } 100% { transform: none; filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55)); } }
-@keyframes hurt { 0% { filter: brightness(3) saturate(0); transform: translateX(0) scale(1.06); } 25% { transform: translateX(-14px) rotate(-10deg); } 55% { transform: translateX(12px) rotate(8deg); filter: brightness(1.6) hue-rotate(-30deg); } 100% { transform: none; } }
-@keyframes die { 0% { transform: scale(1.1); filter: brightness(3); } 30% { transform: scale(1.25) rotate(-6deg); filter: brightness(4) saturate(0); } 100% { transform: scale(.1) translateY(40px) rotate(30deg); opacity: 0; filter: blur(10px) brightness(5); } }
-@keyframes chest { 0% { transform: scale(0) rotate(-30deg); } 100% { transform: none; } }
-.shadow { position: absolute; bottom: 16px; width: 120px; height: 18px; border-radius: 50%; background: rgba(0, 0, 0, .55); filter: blur(4px); animation: shadow 2.4s ease-in-out infinite; }
-@keyframes shadow { 50% { transform: scaleX(.8); opacity: .7; } }
-.summon { color: var(--muted); text-align: center; font-size: .9rem; position: relative; z-index: 2; }
-.summon .q { font-size: 64px; display: block; opacity: .45; animation: bob 3s ease-in-out infinite; }
-.dmg { position: absolute; z-index: 4; pointer-events: none; font: 900 2rem var(--serif); color: #fff; -webkit-text-stroke: 1.5px #6b0f1a; text-shadow: 0 3px 0 #6b0f1a; animation: dmg 1.1s ease-out forwards; white-space: nowrap; }
-.dmg.crit { font-size: 2.8rem; color: #ffe17a; -webkit-text-stroke: 2px #7a4300; text-shadow: 0 3px 0 #7a4300, 0 0 20px rgba(255, 200, 60, .8); }
-.dmg.crit::before { content: "暴击！"; display: block; font-size: .9rem; letter-spacing: .2em; text-align: center; }
-.dmg.heal { color: #9effc9; -webkit-text-stroke: 1.5px #0d5a35; text-shadow: 0 3px 0 #0d5a35; font-size: 1.6rem; }
-@keyframes dmg { 0% { transform: translate(-50%, 0) scale(.4); opacity: 0; } 15% { transform: translate(-50%, -24px) scale(1.25); opacity: 1; } 35% { transform: translate(-50%, -34px) scale(1); } 100% { transform: translate(-50%, -90px); opacity: 0; } }
-.slash { position: absolute; z-index: 3; left: 50%; top: 50%; width: 180px; height: 6px; margin: -3px 0 0 -90px; border-radius: 99px; background: linear-gradient(90deg, transparent, #fff, transparent); box-shadow: 0 0 18px #fff, 0 0 30px var(--gold); animation: slash .35s ease-out forwards; pointer-events: none; }
-@keyframes slash { 0% { transform: rotate(var(--r)) scaleX(0); opacity: 1; } 60% { transform: rotate(var(--r)) scaleX(1.1); opacity: 1; } 100% { transform: rotate(var(--r)) scaleX(1.2); opacity: 0; } }
-.victory { position: relative; z-index: 3; text-align: center; margin-top: 4px; }
-.victory h3 { margin: 0; font: 900 1.9rem var(--serif); letter-spacing: .5em; padding-left: .5em; background: linear-gradient(180deg, #fff8dc, var(--gold) 50%, var(--gold2)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .5)); animation: winIn .7s cubic-bezier(.2, 1.6, .4, 1) both; }
-@keyframes winIn { 0% { transform: scale(2.6); opacity: 0; letter-spacing: 1.2em; } 100% { transform: none; opacity: 1; } }
-.victory p { margin: 4px 0 0; color: #f1e4c2; font-size: .92rem; }
-.battle-log { position: relative; z-index: 2; margin-top: 10px; text-align: center; min-height: 1.6em; font: italic 500 .95rem var(--serif); color: #f1e4c2; }
-.battle-log span { display: inline-block; animation: logIn .45s ease-out; }
+.hpbar .front { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #ff8a95, var(--blood) 60%, #9b1730); transition: width .25s ease-out; }
+.hpbar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 14px, rgba(0, 0, 0, .25) 14px 16px); }
+
+.sc-hero { position: absolute; z-index: 3; left: 8%; bottom: 13.5%; width: 26%; transition: transform .3s; }
+.sc-hero svg, .sc-mon svg { width: 100%; height: auto; display: block; overflow: visible; }
+.sc-hero.atk { animation: lunge .5s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes lunge { 35% { transform: translateX(42%) translateY(-4%); } }
+.sc-hero.atk .h-wpn { animation: swing .5s; }
+@keyframes swing { 0% { transform: rotate(0); } 30% { transform: rotate(-50deg); } 60% { transform: rotate(80deg); } 100% { transform: rotate(0); } }
+.sc-hero.cheer { animation: cheer .9s ease-in-out 2; }
+@keyframes cheer { 30% { transform: translateY(-12%); } 60% { transform: translateY(0); } }
+
+.hero-svg .h-body { animation: breathe 3.2s ease-in-out infinite; transform-origin: 60px 150px; }
+@keyframes breathe { 50% { transform: translateY(1.2px) scaleY(.988); } }
+.hero-svg .h-cape { animation: capeSway 3.6s ease-in-out infinite; transform-origin: 60px 76px; }
+@keyframes capeSway { 50% { transform: skewX(-5deg); } }
+.hero-svg .h-tail { animation: tail 2.8s ease-in-out infinite; transform-origin: 40px 48px; }
+@keyframes tail { 50% { transform: rotate(-8deg); } }
+.hero-svg .h-eyes { animation: blink 4.8s infinite; transform-origin: 71px 56px; }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+.hero-svg .h-orb { animation: orbF 2.8s ease-in-out infinite; }
+@keyframes orbF { 50% { transform: translateY(-5px); } }
+.hero-svg .plume { animation: plume 2.2s ease-in-out infinite; transform-origin: 60px 24px; }
+@keyframes plume { 50% { transform: rotate(-6deg); } }
+
+.sc-mon { position: absolute; z-index: 2; right: 7%; bottom: 13.5%; width: 33%; }
+.sc-mon.enter { animation: monIn .9s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes monIn { 0% { transform: translateY(20%) scale(.2); opacity: 0; filter: brightness(4) blur(6px); } 70% { transform: translateY(-4%) scale(1.08); opacity: 1; } 100% { transform: none; filter: none; } }
+.sc-mon.hit { animation: hurt .45s; }
+@keyframes hurt { 0% { filter: brightness(3) saturate(0); transform: translateX(0) scale(1.04); } 25% { transform: translateX(10%) rotate(6deg); } 55% { transform: translateX(-4%) rotate(-3deg); filter: brightness(1.5); } 100% { transform: none; } }
+.sc-mon.dead { animation: die 1s forwards; }
+@keyframes die { 0% { filter: brightness(3); } 30% { transform: scale(1.15) rotate(4deg); filter: brightness(4) saturate(0); } 100% { transform: scale(.2) translateY(30%) rotate(-20deg); opacity: 0; filter: blur(10px) brightness(5); } }
+.m-slime { animation: squish 1.8s ease-in-out infinite; transform-origin: 70px 130px; }
+@keyframes squish { 50% { transform: scale(1.06, .92); } }
+.m-mushroom { animation: wobble 2.4s ease-in-out infinite; transform-origin: 70px 130px; }
+@keyframes wobble { 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+.m-wisp { animation: hov 2.6s ease-in-out infinite; }
+.m-bat { animation: hov 1.3s ease-in-out infinite; }
+@keyframes hov { 50% { transform: translateY(-8px); } }
+.m-flame { animation: flick .45s ease-in-out infinite alternate; transform-origin: 72px 30px; }
+@keyframes flick { to { transform: scale(1.1, .9) rotate(4deg); } }
+.m-wing-l { animation: flapL .3s ease-in-out infinite alternate; transform-origin: 52px 76px; }
+.m-wing-r { animation: flapR .3s ease-in-out infinite alternate; transform-origin: 88px 76px; }
+@keyframes flapL { to { transform: rotate(16deg) scaleY(.75); } }
+@keyframes flapR { to { transform: rotate(-16deg) scaleY(.75); } }
+.m-golem, .m-drake { animation: breathe2 3s ease-in-out infinite; transform-origin: 70px 130px; }
+@keyframes breathe2 { 50% { transform: scaleY(1.03); } }
+.m-drake .m-wing-r { animation-duration: 1.1s; transform-origin: 92px 76px; }
+.m-head { animation: headB 2.4s ease-in-out infinite; transform-origin: 60px 80px; }
+@keyframes headB { 50% { transform: rotate(-4deg); } }
+.m-smoke { animation: smoke 2.4s ease-out infinite; }
+@keyframes smoke { 0% { transform: translate(0, 0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(-10px, -14px); opacity: 0; } }
+
+.portal { position: absolute; z-index: 1; right: 8%; bottom: 10%; width: 32%; }
+.portal-svg { width: 100%; display: block; }
+.portal .p-ring { animation: spinS 9s linear infinite; transform-origin: 70px 30px; }
+@keyframes spinS { to { transform: rotate(360deg); } }
+.portal::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 40%; height: 160%; background: linear-gradient(to top, rgba(201, 168, 255, .45), transparent); filter: blur(6px); animation: pulse 2.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .4; } }
+
+.sc-chest { position: absolute; z-index: 3; right: 12%; bottom: 13%; width: 24%; text-align: center; cursor: pointer; }
+.sc-chest .chest-svg { width: 100%; display: block; overflow: visible; }
+.sc-chest.drop { animation: drop .8s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes drop { 0% { transform: translateY(-120%) scale(.6); opacity: 0; } 60% { opacity: 1; } 100% { transform: none; } }
+.sc-chest.idle .chest-svg { animation: chestBob 1.6s ease-in-out infinite; }
+@keyframes chestBob { 50% { transform: translateY(-4%) rotate(-2deg); } }
+.sc-chest .lbl { position: absolute; left: 50%; bottom: 102%; transform: translateX(-50%); white-space: nowrap; font: 800 .72rem var(--serif); padding: 2px 10px; border-radius: 99px; color: #3a2108; background: linear-gradient(180deg, #fff0bc, var(--gold)); box-shadow: 0 2px 0 rgba(0, 0, 0, .35); animation: hov 1.4s ease-in-out infinite; }
+.chest-svg .c-beam { opacity: 0; transition: opacity .5s; }
+.chest-svg .c-lid { transform-box: fill-box; transform-origin: 50% 100%; transition: transform .6s cubic-bezier(.2, 1.6, .4, 1); }
+.open .chest-svg .c-beam { opacity: 1; }
+.open .chest-svg .c-lid { transform: translateY(-34%) rotate(-16deg); }
+.sc-loot { position: absolute; z-index: 4; left: 50%; bottom: 72%; width: 70%; transform: translateX(-50%); animation: hov 2s ease-in-out infinite; }
+.sc-loot .tile { box-shadow: inset 0 0 0 2px var(--rc), 0 0 20px var(--rc); }
+
+.sc-log { position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; padding: 18px 12px 9px; text-align: center; font: italic 600 .9rem var(--serif); color: #fff8e4; text-shadow: 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, .6); background: linear-gradient(transparent, rgba(16, 10, 34, .72)); pointer-events: none; min-height: 2.6em; }
+.sc-log span { display: inline-block; animation: logIn .45s ease-out; }
 @keyframes logIn { from { opacity: 0; transform: translateY(8px); } }
+.dmg { position: absolute; z-index: 8; pointer-events: none; font: 900 1.9rem var(--serif); color: #fff; -webkit-text-stroke: 1.5px #6b0f1a; text-shadow: 0 3px 0 #6b0f1a; animation: dmg 1.1s ease-out forwards; white-space: nowrap; }
+.dmg.crit { font-size: 2.6rem; color: #ffe17a; -webkit-text-stroke: 2px #7a4300; text-shadow: 0 3px 0 #7a4300, 0 0 20px rgba(255, 200, 60, .8); }
+.dmg.crit::before { content: "暴击！"; display: block; font-size: .9rem; letter-spacing: .2em; text-align: center; }
+.dmg.heal { color: #9effc9; -webkit-text-stroke: 1.5px #0d5a35; text-shadow: 0 3px 0 #0d5a35; font-size: 1.5rem; }
+@keyframes dmg { 0% { transform: translate(-50%, 0) scale(.4); opacity: 0; } 15% { transform: translate(-50%, -24px) scale(1.25); opacity: 1; } 35% { transform: translate(-50%, -34px) scale(1); } 100% { transform: translate(-50%, -90px); opacity: 0; } }
+.slash { position: absolute; z-index: 7; width: 34%; height: 5px; margin: -2px 0 0 -17%; border-radius: 99px; background: linear-gradient(90deg, transparent, #fff, transparent); box-shadow: 0 0 18px #fff, 0 0 30px var(--gold); animation: slashA .35s ease-out forwards; pointer-events: none; }
+@keyframes slashA { 0% { transform: rotate(var(--r)) scaleX(0); opacity: 1; } 60% { transform: rotate(var(--r)) scaleX(1.1); opacity: 1; } 100% { transform: rotate(var(--r)) scaleX(1.2); opacity: 0; } }
+
+/* 选择今日状态 */
+.chooser { position: absolute; z-index: 7; left: 0; right: 0; bottom: 0; padding: 30px 10px 12px; background: linear-gradient(transparent, rgba(16, 10, 34, .85) 40%); text-align: center; animation: logIn .4s; }
+.chooser h3 { margin: 0 0 8px; font: 900 1rem var(--serif); letter-spacing: .18em; color: var(--gold-hi); text-shadow: 0 2px 0 #000; }
+.stances { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 520px; margin: 0 auto; }
+.stance { position: relative; padding: 8px 4px 7px; border-radius: 12px; background: linear-gradient(180deg, rgba(60, 46, 110, .9), rgba(28, 20, 54, .95)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ac) 60%, transparent), 0 4px 12px rgba(0, 0, 0, .4); transition: transform .15s; }
+.stance:hover { transform: translateY(-3px); }
+.stance:active { transform: scale(.95); }
+.stance .orb { width: 38px; height: 38px; margin: 0 auto 3px; border-radius: 50%; display: grid; place-items: center; font-size: 1.15rem; background: radial-gradient(circle at 40% 35%, #fff, var(--ac) 55%, color-mix(in srgb, var(--ac) 50%, #000)); box-shadow: 0 0 16px var(--ac); animation: orbP 2.4s ease-in-out infinite; }
+@keyframes orbP { 50% { box-shadow: 0 0 26px var(--ac); } }
+.stance b { display: block; font: 800 .88rem var(--serif); }
+.stance span { font-size: .66rem; color: var(--muted); }
+.stance.on { box-shadow: inset 0 0 0 2px var(--ac), 0 0 20px color-mix(in srgb, var(--ac) 50%, transparent); }
+.chooser .x { position: absolute; right: 10px; top: 8px; font-size: .75rem; color: var(--muted); }
+.tip { margin: 10px 2px 0; padding: 9px 12px; border-radius: 10px; background: rgba(244, 199, 91, .08); border-left: 3px solid var(--gold); font-size: .86rem; color: #ecdfbe; }
 
 /* ---------- 委托板 ---------- */
-.board { padding: 18px 14px; background: linear-gradient(160deg, #4a3221, #2e1e13); border-color: rgba(214, 160, 90, .45); }
-.board::before, .board::after { border-color: #d9a45a; }
-.board .ptitle { color: #ffd98f; }
-.quests { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px 12px; }
-.note {
-  position: relative; padding: 18px 14px 14px; border-radius: 4px; color: var(--ink);
-  background: radial-gradient(120px 80px at 85% 15%, rgba(150, 100, 40, .15), transparent), radial-gradient(160px 90px at 10% 95%, rgba(150, 100, 40, .18), transparent), linear-gradient(170deg, #f8ebcb, var(--parch) 40%, var(--parch2));
-  box-shadow: 0 8px 18px rgba(0, 0, 0, .45), inset 0 0 24px rgba(120, 80, 30, .25);
-  transform: rotate(var(--tilt, 0deg)); transition: transform .25s;
+.board {
+  background:
+    radial-gradient(140% 70% at 50% 0%, rgba(255, 220, 150, .14), transparent 60%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .22) 0 2px, transparent 2px 54px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .025) 0 3px, transparent 3px 11px),
+    linear-gradient(90deg, #6a4329, #7e5335 22%, #6a4329 45%, #7f5436 68%, #65402a 85%, #7b5032);
 }
+.quests { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 18px 12px; }
+.note { position: relative; padding: 18px 13px 13px; border-radius: 3px; color: var(--ink);
+  background: radial-gradient(120px 80px at 85% 15%, rgba(150, 100, 40, .15), transparent), radial-gradient(160px 90px at 10% 95%, rgba(150, 100, 40, .2), transparent), linear-gradient(170deg, #fbf0d2, var(--parch) 40%, var(--parch2));
+  box-shadow: 0 8px 16px rgba(0, 0, 0, .5), inset 0 0 26px rgba(120, 80, 30, .25); transform: rotate(var(--tilt, 0deg)); transition: transform .25s; }
 .note:nth-child(3n+1) { --tilt: -1.2deg; } .note:nth-child(3n+2) { --tilt: .9deg; } .note:nth-child(3n) { --tilt: -.4deg; }
 .note:hover { transform: rotate(0) translateY(-3px); }
-.note::before { content: ""; position: absolute; top: 6px; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffdf8a, #a46a12 70%); box-shadow: 0 2px 3px rgba(0, 0, 0, .5); }
-.note .nh { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.note .ni { font-size: 1.7rem; }
-.note .nn { font: 900 1.12rem var(--serif); letter-spacing: .05em; }
-.note .nn small { display: block; font: 400 .7rem var(--sans); color: var(--ink-soft); letter-spacing: .1em; }
+.note::before { content: ""; position: absolute; top: 5px; left: 50%; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8f8f, #a3172b 70%); box-shadow: 0 2px 3px rgba(0, 0, 0, .5); }
+.note .nh { display: flex; align-items: center; gap: 8px; margin-bottom: 9px; }
+.note .ni { font-size: 1.6rem; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: rgba(120, 80, 30, .12); box-shadow: inset 0 0 0 1.5px rgba(120, 80, 30, .35); }
+.note .nn { font: 900 1.08rem var(--serif); letter-spacing: .05em; }
+.note .nn small { display: block; font: 400 .68rem var(--sans); color: var(--ink-soft); letter-spacing: .1em; }
 .acts { display: grid; gap: 7px; }
-.act { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; padding: 8px 11px; border-radius: 9px; font-size: .86rem; transition: transform .12s, box-shadow .2s, opacity .2s; }
+.act { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; padding: 8px 11px; border-radius: 9px; font-size: .85rem; transition: transform .12s, box-shadow .2s, opacity .2s; }
 .act:active { transform: scale(.95); }
 .act em { font-style: normal; font-weight: 800; white-space: nowrap; font-family: var(--serif); }
 .act.full { color: #2a1704; background: linear-gradient(180deg, #ffe08f, #f0b440 55%, #c9871f); box-shadow: 0 3px 0 #8a5a13, inset 0 1px 0 rgba(255, 255, 255, .6); }
 .act.mini { color: var(--ink); background: rgba(255, 255, 255, .45); border: 1.5px dashed #a88352; }
-.act.rec::after { content: "今日推荐"; position: absolute; top: -9px; left: 10px; font-size: .62rem; line-height: 1.5; padding: 0 7px; border-radius: 99px; background: var(--violet); color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); animation: bob 1.8s ease-in-out infinite; }
+.act.rec::after { content: "今日推荐"; position: absolute; top: -9px; left: 10px; font-size: .62rem; line-height: 1.5; padding: 0 7px; border-radius: 99px; background: var(--violet); color: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); animation: hov 1.8s ease-in-out infinite; }
 .act.full.rec::after { background: var(--ember); }
 .act.done { color: #fff; background: linear-gradient(180deg, #3ad08b, #1f9a62); border: 0; box-shadow: 0 3px 0 #0f5e3a; }
 .act[disabled] { opacity: .32; cursor: default; filter: grayscale(.6); }
 .act .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .stamp { position: absolute; right: 8px; top: 8px; pointer-events: none; padding: 2px 8px; font: 900 1rem var(--serif); letter-spacing: .2em; color: #c0283b; border: 3px double #c0283b; border-radius: 6px; transform: rotate(-14deg); opacity: .85; animation: stampIn .45s cubic-bezier(.2, 1.8, .4, 1) both; background: rgba(255, 255, 255, .15); }
 @keyframes stampIn { 0% { transform: rotate(-14deg) scale(3); opacity: 0; } 100% { transform: rotate(-14deg) scale(1); opacity: .85; } }
-.victory h3 { transform: none; }
 
 /* ---------- 营火 ---------- */
-.camp { display: flex; flex-wrap: wrap; gap: 8px; }
-.ember { position: relative; padding: 7px 14px; border-radius: 99px; font-size: .86rem; background: rgba(0, 0, 0, .3); border: 1px solid rgba(255, 138, 61, .3); transition: all .2s; }
-.ember:active { transform: scale(.93); }
-.ember.done { background: rgba(70, 217, 154, .15); border-color: var(--emerald); color: #b7ffd9; box-shadow: 0 0 14px rgba(70, 217, 154, .25); }
-.fire { font-size: 1.8rem; display: inline-block; animation: flicker 1.2s ease-in-out infinite alternate; filter: drop-shadow(0 0 10px rgba(255, 138, 61, .8)); }
-@keyframes flicker { to { transform: scale(1.08) rotate(3deg); filter: drop-shadow(0 0 16px rgba(255, 180, 61, 1)); } }
+.camp { padding: 0; overflow: hidden; }
+.camp-scene { position: relative; height: 150px; border-radius: 16px 16px 0 0; overflow: hidden; }
+.camp-scene svg { width: 100%; height: 100%; display: block; }
+.flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flame .5s ease-in-out infinite alternate; }
+.flame.f2 { animation-duration: .38s; animation-delay: -.2s; }
+.flame.f3 { animation-duration: .3s; }
+@keyframes flame { 0% { transform: scale(1, 1) skewX(0); } 100% { transform: scale(.92, 1.12) skewX(-5deg); } }
+.spark { animation: spark 2.4s linear infinite; }
+@keyframes spark { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(var(--sx), -90px); opacity: 0; } }
+.fire-glow { animation: glowP 1.6s ease-in-out infinite alternate; }
+@keyframes glowP { to { opacity: .55; } }
+.camp-body { padding: 14px 14px 16px; }
+.rests { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.stone { position: relative; padding: 7px 14px; border-radius: 14px 14px 12px 12px; font-size: .85rem; color: #e9e2f6; background: linear-gradient(180deg, #5d5878, #3c3852); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 3px 0 #23202f; transition: all .2s; }
+.stone:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 0 #23202f; }
+.stone.done { color: #d9fff0; background: linear-gradient(180deg, #3f9a7a, #276b56); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 3px 0 #164034, 0 0 16px rgba(70, 217, 154, .45); }
 
 /* ---------- 手记 ---------- */
-.journal textarea { min-height: 120px; resize: vertical; color: var(--ink); background: linear-gradient(transparent 27px, rgba(120, 80, 30, .2) 28px) 0 6px / 100% 28px, linear-gradient(170deg, #f8ebcb, var(--parch)); border: 0; line-height: 28px; font-family: var(--serif); box-shadow: inset 0 0 18px rgba(120, 80, 30, .3); }
-.journal textarea::placeholder { color: #9b7f58; }
+.book { background: linear-gradient(170deg, #5a2f2a, #3a1c1a); }
+.book textarea { min-height: 120px; resize: vertical; color: var(--ink); background: linear-gradient(transparent 27px, rgba(120, 80, 30, .2) 28px) 0 6px / 100% 28px, linear-gradient(170deg, #fbf0d2, var(--parch)); border: 0; border-radius: 6px; line-height: 28px; font-family: var(--serif); box-shadow: inset 0 0 18px rgba(120, 80, 30, .3), 0 0 0 4px #2a1410; }
+.book textarea::placeholder { color: #9b7f58; }
+.book .bm { position: absolute; right: 30px; top: -4px; width: 16px; height: 46px; background: linear-gradient(180deg, #e0384b, #9b1730); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); z-index: 2; }
 .row { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
 .btn { position: relative; padding: 10px 18px; border-radius: 12px; font-weight: 700; color: #2b1b07; background: linear-gradient(180deg, #ffe39a, var(--gold) 50%, var(--gold2)); box-shadow: 0 3px 0 #8a5a13, 0 6px 16px rgba(244, 199, 91, .2); transition: transform .12s; }
 .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a5a13; }
-.btn.ghost { color: var(--text); background: rgba(255, 255, 255, .06); border: 1px solid var(--gold-dim); box-shadow: none; }
+.btn.ghost { color: var(--text); background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px var(--gold-dim); }
 .btn[disabled] { opacity: .6; }
 .seal { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff6b6b, #a3172b); color: #ffe; font-size: .7rem; vertical-align: -5px; box-shadow: 0 1px 2px rgba(0, 0, 0, .4); }
 
+/* ---------- 行囊 / 装备 ---------- */
+.armory { padding: 0; overflow: hidden; }
+.arm-stage { position: relative; display: grid; grid-template-columns: 1fr 1.5fr 1fr; align-items: center; gap: 6px; padding: 34px 12px 10px;
+  background: radial-gradient(60% 50% at 50% 70%, rgba(255, 200, 120, .35), transparent 70%), radial-gradient(90% 70% at 50% 20%, #4a3a7a, #251d45 70%); }
+.arm-stage::before { content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Ccircle cx='10' cy='12' r='1' fill='%23fff' opacity='.5'/%3E%3Ccircle cx='44' cy='30' r='.8' fill='%23fff' opacity='.4'/%3E%3Ccircle cx='26' cy='50' r='1.2' fill='%23ffe9a6' opacity='.5'/%3E%3C/svg%3E"); opacity: .7; }
+.arm-col { position: relative; display: grid; gap: 12px; justify-items: center; }
+.arm-hero { position: relative; }
+.arm-hero svg { width: 100%; display: block; position: relative; z-index: 1; }
+.pedestal { position: absolute; left: 6%; right: 6%; bottom: 0; height: 22%; border-radius: 50%; background: radial-gradient(ellipse, rgba(255, 230, 160, .55), rgba(201, 168, 255, .25) 50%, transparent 70%); }
+.pedestal::after { content: ""; position: absolute; inset: 20% 10%; border-radius: 50%; border: 2px dashed rgba(255, 231, 160, .6); animation: spinS 14s linear infinite; }
+.slot { width: 66px; text-align: center; }
+.slot .tile { width: 66px; }
+.slot small { display: block; margin-top: 3px; font-size: .68rem; color: var(--muted); }
+.tile { position: relative; display: block; width: 100%; aspect-ratio: 1; border-radius: 12px; overflow: hidden;
+  background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--rc, #888) 55%, #fff 10%), color-mix(in srgb, var(--rg, #333) 80%, #000) 85%);
+  box-shadow: inset 0 0 0 2px var(--rc, #888), inset 0 -10px 18px rgba(0, 0, 0, .35), 0 3px 8px rgba(0, 0, 0, .4); transition: transform .15s; }
+.tile:hover { transform: translateY(-2px); }
+.tile svg { position: absolute; inset: 8%; width: 84%; height: 84%; }
+.tile .stars { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; font-size: .5rem; letter-spacing: -1px; color: #fff3b0; text-shadow: 0 1px 1px #000; }
+.tile .eqd { position: absolute; left: 3px; top: 3px; font: 800 .55rem var(--sans); padding: 0 4px; border-radius: 4px; background: var(--emerald); color: #063; }
+.tile.empty { background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 2px rgba(244, 199, 91, .3); display: grid; place-items: center; color: rgba(244, 199, 91, .45); font-size: 1.5rem; }
+.tile.new::after { content: "NEW"; position: absolute; right: 3px; top: 3px; font: 900 .52rem var(--sans); padding: 0 4px; border-radius: 4px; background: var(--blood); color: #fff; }
+.arm-info { padding: 14px 14px 4px; }
+.power { text-align: center; font: 900 1.6rem/1 var(--serif); color: var(--gold-hi); text-shadow: 0 2px 0 #5a3a18, 0 0 20px rgba(244, 199, 91, .5); }
+.power small { display: block; font: 600 .7rem var(--sans); letter-spacing: .3em; color: var(--muted); margin-bottom: 4px; text-shadow: none; }
+.statgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.statgrid div { padding: 5px 4px; border-radius: 8px; text-align: center; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+.statgrid span { display: block; font-size: .66rem; color: var(--muted); }
+.statgrid b { font: 800 .95rem var(--serif); }
+.hairs { display: flex; gap: 8px; justify-content: center; margin: 12px 0 6px; align-items: center; }
+.hairs button { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, .4); }
+.hairs button.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--gold); }
+.pending { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; margin-bottom: 14px; cursor: pointer;
+  background: linear-gradient(90deg, rgba(244, 199, 91, .25), rgba(244, 199, 91, .05)); box-shadow: inset 0 0 0 1px var(--gold), 0 0 24px rgba(244, 199, 91, .2); animation: penP 2s ease-in-out infinite; }
+@keyframes penP { 50% { box-shadow: inset 0 0 0 1px var(--gold), 0 0 34px rgba(244, 199, 91, .45); } }
+.pending .pc { width: 60px; flex: none; }
+.pending .pc svg { width: 100%; display: block; overflow: visible; }
+.pending b { font: 900 1rem var(--serif); color: var(--gold-hi); }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.filters button { padding: 4px 12px; border-radius: 99px; font-size: .78rem; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(244, 199, 91, .2); color: var(--muted); }
+.filters button.on { color: #2b1b07; background: linear-gradient(180deg, #ffe39a, var(--gold)); font-weight: 700; }
+.inv { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.empty-msg { text-align: center; color: var(--muted); font-size: .86rem; padding: 18px 8px; }
+
+/* ---------- 弹窗 ---------- */
+.modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: radial-gradient(circle at 50% 40%, rgba(40, 26, 80, .85), rgba(6, 3, 16, .94)); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); animation: fadeIn .3s; overflow-y: auto; overflow-x: hidden; }
+.modal .box { margin: 40px 0 24px; }
+@keyframes fadeIn { from { opacity: 0; } }
+.modal .box { position: relative; width: min(380px, 100%); text-align: center; }
+.modal .close { position: absolute; right: 12px; top: 12px; width: 34px; height: 34px; border-radius: 50%; font-size: 1rem; background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px var(--gold-dim); z-index: 5; }
+.cm-rays { position: absolute; left: 50%; top: 38%; width: 760px; height: 760px; margin: -380px 0 0 -380px; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .6s;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rc, #ffe08f) 45%, transparent) 0 7deg, transparent 7deg 20deg);
+  -webkit-mask: radial-gradient(circle, #000 8%, transparent 62%); mask: radial-gradient(circle, #000 8%, transparent 62%); animation: spin 16s linear infinite; }
+.modal.revealed .cm-rays { opacity: 1; }
+.cm-stage { position: relative; width: 210px; margin: 0 auto; cursor: pointer; }
+.cm-chest .chest-svg { width: 100%; display: block; overflow: visible; }
+.cm-chest.in { animation: drop .8s cubic-bezier(.3, 1.6, .5, 1) both; }
+.cm-chest.s1 { animation: cshake .35s; }
+.cm-chest.s2 { animation: cshake .35s; filter: drop-shadow(0 0 12px var(--rc)); }
+.cm-chest.s3 { animation: cshake .4s; filter: drop-shadow(0 0 26px var(--rc)) brightness(1.2); }
+@keyframes cshake { 20% { transform: rotate(-7deg) scale(1.05); } 40% { transform: rotate(6deg) scale(1.08); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(3deg); } }
+.cm-item { position: absolute; left: 50%; top: 14%; width: 46%; transform: translate(-50%, 40%) scale(.2); opacity: 0; transition: transform .9s cubic-bezier(.2, 1.4, .4, 1), opacity .4s; z-index: 2; pointer-events: none; }
+.modal.revealed .cm-item { transform: translate(-50%, -78%) scale(1); opacity: 1; }
+.cm-item .tile { box-shadow: inset 0 0 0 2px var(--rc), 0 0 30px var(--rc), 0 0 60px var(--rc); }
+.cm-hint { margin: 14px 0 0; font: 700 1rem var(--serif); color: var(--gold-hi); letter-spacing: .2em; animation: hov 1.4s ease-in-out infinite; }
+.cm-rar { font: 900 1.7rem var(--serif); letter-spacing: .4em; padding-left: .4em; margin: 6px 0 4px; color: var(--rc); text-shadow: 0 0 20px var(--rc), 0 3px 0 rgba(0, 0, 0, .5); animation: winIn .7s cubic-bezier(.2, 1.6, .4, 1) both; }
+@keyframes winIn { 0% { transform: scale(2.6); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+.icard { position: relative; text-align: left; border-radius: 16px; padding: 16px; margin-top: 12px;
+  background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--rc) 22%, transparent), transparent 60%), linear-gradient(170deg, #2e2550, #1a1430);
+  box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--rc), 0 0 34px color-mix(in srgb, var(--rc) 40%, transparent); animation: cardIn .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes cardIn { from { transform: translateY(30px) scale(.9); opacity: 0; } }
+.ic-top { display: grid; grid-template-columns: 92px 1fr; gap: 12px; align-items: center; }
+.ic-name { font: 900 1.1rem/1.3 var(--serif); color: var(--rc); text-shadow: 0 1px 0 #000; }
+.ic-type { font-size: .74rem; color: var(--muted); }
+.ic-stars { color: #ffe27a; font-size: .8rem; letter-spacing: 1px; }
+.ic-main { display: flex; justify-content: space-between; align-items: baseline; margin-top: 12px; padding: 7px 10px; border-radius: 10px; background: rgba(0, 0, 0, .3); }
+.ic-main span { color: var(--muted); font-size: .82rem; }
+.ic-main b { font: 900 1.3rem var(--serif); color: #fff; }
+.ic-subs { margin: 8px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: .85rem; }
+.ic-subs li::before { content: "◆ "; color: var(--rc); font-size: .6rem; vertical-align: 2px; }
+.ic-fl { margin: 10px 0 0; font: italic .82rem/1.6 var(--serif); color: #d9ccb0; }
+.ic-from { margin-top: 6px; font-size: .72rem; color: var(--muted); }
+.ic-pw { display: flex; justify-content: space-between; margin-top: 10px; font-size: .8rem; color: var(--muted); }
+.ic-pw b { color: var(--gold-hi); font-family: var(--serif); }
+.up { color: var(--emerald); } .down { color: #ff7a88; }
+.modal .acts2 { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+
 /* ---------- 日志 ---------- */
-.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 460px; margin: 0 auto; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 470px; margin: 0 auto; }
 .wd { text-align: center; font-size: .72rem; color: var(--muted); }
-.day { aspect-ratio: 1; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .08); background: rgba(0, 0, 0, .3); color: var(--muted); font-size: .76rem; display: grid; place-items: center; position: relative; transition: transform .15s; padding: 0; }
+.day { aspect-ratio: 1; border-radius: 10px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); color: var(--muted); font-size: .76rem; display: grid; place-items: center; position: relative; transition: transform .15s; }
 .day:hover { transform: scale(1.08); }
 .day.l1 { background: rgba(244, 199, 91, .16); color: var(--text); }
 .day.l2 { background: rgba(244, 199, 91, .35); color: #fff; }
 .day.l3 { background: linear-gradient(160deg, #ffe08f, var(--gold2)); color: #2b1b07; font-weight: 800; box-shadow: 0 0 12px rgba(244, 199, 91, .4); }
-.day.l3::after { content: "⚔"; position: absolute; top: 1px; right: 3px; font-size: .55rem; }
+.day .lt { position: absolute; right: 2px; top: 2px; width: 8px; height: 8px; border-radius: 2px; transform: rotate(45deg); background: var(--rc); box-shadow: 0 0 6px var(--rc), 0 0 0 1px rgba(0, 0, 0, .5); }
+.day .lt.closed { background: #fff; animation: penP 1.6s infinite; }
 .day.today { outline: 2px solid var(--sky); outline-offset: 1px; }
 .day.sel { outline: 2px solid #fff; outline-offset: 1px; }
-.legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: .72rem; color: var(--muted); }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 10px; font-size: .72rem; color: var(--muted); }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
-.scroll { margin-top: 16px; padding: 16px; border-radius: 6px; color: var(--ink); background: linear-gradient(170deg, #f8ebcb, var(--parch) 40%, var(--parch2)); box-shadow: inset 0 0 24px rgba(120, 80, 30, .3); white-space: pre-wrap; font-family: var(--serif); }
+.scroll { margin-top: 16px; padding: 16px; border-radius: 6px; color: var(--ink); background: linear-gradient(170deg, #fbf0d2, var(--parch) 40%, var(--parch2)); box-shadow: inset 0 0 24px rgba(120, 80, 30, .3); white-space: pre-wrap; font-family: var(--serif); }
 .scroll b { font-size: 1.05rem; }
 .scroll .k { color: var(--ink-soft); font-family: var(--sans); font-size: .82rem; }
+.scroll .mini { display: flex; gap: 12px; align-items: center; white-space: normal; margin-top: 8px; }
+.scroll .mini .mon { width: 64px; flex: none; }
+.scroll .mini .mon svg { width: 100%; display: block; }
+.scroll .mini .tile { width: 54px; flex: none; }
 
 /* ---------- 设置 ---------- */
 .qedit { display: grid; grid-template-columns: 56px 1fr; gap: 6px; padding: 12px 0; border-top: 1px dashed rgba(244, 199, 91, .2); }
@@ -259,32 +416,47 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
 .check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: .86rem; }
 .check input { width: auto; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+h3.h { margin: 0 0 8px; font: 800 1rem var(--serif); color: var(--gold); }
+
+/* ---------- 底部导航 ---------- */
+.dock { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 20; width: min(560px, calc(100% - 20px));
+  display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px; border-radius: 22px;
+  background: linear-gradient(180deg, rgba(58, 44, 100, .96), rgba(26, 20, 48, .97)); box-shadow: var(--frame); }
+.dock button { position: relative; display: grid; justify-items: center; gap: 1px; padding: 6px 0 4px; border-radius: 16px; font-size: .7rem; color: var(--muted); transition: color .2s, transform .2s; }
+.dock svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s cubic-bezier(.2, 1.6, .4, 1); }
+.dock button.on { color: var(--gold-hi); background: radial-gradient(circle at 50% 30%, rgba(244, 199, 91, .28), transparent 70%); }
+.dock button.on svg { transform: translateY(-3px) scale(1.12); filter: drop-shadow(0 0 6px rgba(244, 199, 91, .8)); }
+.dock .badge { position: absolute; top: 2px; right: calc(50% - 22px); min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px; font: 800 .64rem/17px var(--sans); color: #fff; background: var(--blood); box-shadow: 0 0 0 2px #2a2148; animation: hov 1.2s ease-in-out infinite; }
 
 /* ---------- 吐司 / 升级 ---------- */
-.toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translate(-50%, 120px); z-index: 30; max-width: calc(100% - 32px); padding: 10px 20px; border-radius: 12px; text-align: center; font: 600 .92rem var(--serif); color: var(--ink); background: linear-gradient(170deg, #fff4d6, var(--parch)); border: 1px solid #c99a4e; box-shadow: 0 10px 30px rgba(0, 0, 0, .5); transition: transform .35s cubic-bezier(.2, 1.4, .4, 1); }
+.toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translate(-50%, 200px); z-index: 60; max-width: calc(100% - 32px); padding: 10px 20px; border-radius: 12px; text-align: center; font: 600 .92rem var(--serif); color: var(--ink); background: linear-gradient(170deg, #fff4d6, var(--parch)); box-shadow: 0 0 0 2px #c99a4e, 0 10px 30px rgba(0, 0, 0, .5); transition: transform .35s cubic-bezier(.2, 1.4, .4, 1); }
 .toast.show { transform: translate(-50%, 0); }
-#fx { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
-.flash { position: fixed; inset: 0; pointer-events: none; z-index: 39; background: radial-gradient(circle, rgba(255, 240, 200, .9), rgba(255, 200, 80, .3) 50%, transparent 75%); animation: flash .7s ease-out forwards; }
-@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
-.lvup { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(8, 5, 16, .78); backdrop-filter: blur(4px); animation: fadeIn .3s; padding: 16px; }
-@keyframes fadeIn { from { opacity: 0; } }
-.lvup .box { position: relative; text-align: center; width: min(360px, 100%); }
-.lvup .burst { position: absolute; left: 50%; top: 42%; width: 640px; height: 640px; margin: -320px 0 0 -320px; z-index: -1; background: repeating-conic-gradient(rgba(255, 215, 120, .3) 0 7deg, transparent 7deg 18deg); -webkit-mask: radial-gradient(circle, #000 5%, transparent 62%); mask: radial-gradient(circle, #000 5%, transparent 62%); animation: spin 14s linear infinite; }
-.lvup h2 { margin: 0; font: 900 3rem/1 var(--serif); letter-spacing: .12em; background: linear-gradient(180deg, #fff, var(--gold) 50%, var(--gold2)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .5)) drop-shadow(0 0 24px rgba(244, 199, 91, .6)); animation: lvIn .8s cubic-bezier(.2, 1.6, .4, 1) both; }
-@keyframes lvIn { 0% { transform: scale(3); opacity: 0; } 100% { transform: none; } }
-.lvup .rank-wrap { display: inline-block; margin: 18px 0 10px; animation: lvIn .9s .15s cubic-bezier(.2, 1.6, .4, 1) both; }
-.lvup .rank { width: 110px; height: 124px; }
-.lvup .rank b { font-size: 3.2rem; }
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 55; }
+.flash { position: fixed; inset: 0; pointer-events: none; z-index: 54; background: radial-gradient(circle, rgba(255, 240, 200, .9), color-mix(in srgb, var(--fc, #ffc850) 40%, transparent) 50%, transparent 75%); animation: flashA .7s ease-out forwards; }
+@keyframes flashA { from { opacity: 1; } to { opacity: 0; } }
+.lv-burst { position: absolute; left: 50%; top: 42%; width: 640px; height: 640px; margin: -320px 0 0 -320px; z-index: -1; background: repeating-conic-gradient(rgba(255, 215, 120, .3) 0 7deg, transparent 7deg 18deg); -webkit-mask: radial-gradient(circle, #000 5%, transparent 62%); mask: radial-gradient(circle, #000 5%, transparent 62%); animation: spin 14s linear infinite; }
+.lvup h2 { margin: 0; font: 900 2.8rem/1 var(--serif); letter-spacing: .12em; background: linear-gradient(180deg, #fff, var(--gold) 50%, var(--gold2)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .5)) drop-shadow(0 0 24px rgba(244, 199, 91, .6)); animation: winIn .8s cubic-bezier(.2, 1.6, .4, 1) both; }
+.lvup .lv-hero { width: 150px; margin: 8px auto 0; animation: winIn .9s .15s cubic-bezier(.2, 1.6, .4, 1) both; }
 .lvup p { margin: 6px 0; font: 600 1.05rem var(--serif); }
-.lvup .muted { font-family: var(--serif); }
 
 @media (max-width: 560px) {
-  .crest h1 { font-size: 1.35rem; letter-spacing: .15em; }
-  .crest small { letter-spacing: .2em; }
-  .monster { font-size: 88px; }
-  .tabs button { font-size: .78rem; }
+  .wrap { padding-left: 12px; padding-right: 12px; }
+  .avatar { width: 58px; height: 58px; }
+  .who .nm { font-size: .95rem; }
+  .region b { font-size: .84rem; letter-spacing: .06em; }
+  .mplate .mn { font-size: .8rem; }
+  .sc-log { font-size: .8rem; }
+  .stance { padding: 6px 2px 5px; }
+  .stance .orb { width: 30px; height: 30px; font-size: .95rem; }
+  .stance b { font-size: .78rem; }
+  .chooser { padding-top: 18px; }
+  .chooser h3 { font-size: .85rem; margin-bottom: 5px; }
+  .dmg { font-size: 1.5rem; } .dmg.crit { font-size: 2rem; }
   .qedit .full2 { grid-template-columns: 1fr; }
-  .lvup h2 { font-size: 2.4rem; }
+  .slot, .slot .tile { width: 54px; }
+  .statgrid { grid-template-columns: repeat(4, 1fr); }
+  .lvup h2 { font-size: 2.2rem; }
+  .ribbon { font-size: .9rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
@@ -292,76 +464,78 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
 </style>
 </head>
 <body>
+<div id="backdrop"></div>
 <canvas id="fx"></canvas>
 <div class="wrap" id="wrap">
-  <header class="top">
+
+  <!-- 顶部：勇者状态 -->
+  <header class="hud">
     <a class="back" href="/other/" title="返回">←</a>
-    <div class="crest"><h1>冒险者公会</h1><small>ADVENTURERS' GUILD</small></div>
-    <div class="top-right">
+    <div class="av-wrap"><div class="avatar" id="avatar" title="打开行囊"></div><div class="av-rank" id="avRank">F</div></div>
+    <div class="who">
+      <div class="nm"><span id="rankTitle">见习冒险者</span><em>Lv.<span id="lvNum">1</span></em></div>
+      <div class="xpbar"><i id="xpBar" style="width:0"></i></div>
+      <div class="xptext" id="xpText"></div>
+      <div class="chips">
+        <span class="chip pw" id="chPw"><i>⚔</i><span id="powerNum">0</span></span>
+        <span class="chip" id="chStreak"><i>🔥</i><span id="streak">0</span>天</span>
+        <span class="chip" id="chKills"><i>💀</i><span id="kills">0</span></span>
+      </div>
+    </div>
+    <div class="hud-r">
       <span id="sync" class="pill">本地</span>
-      <button class="icon-btn" id="soundBtn" title="音效">🔊</button>
-      <button class="icon-btn" id="lockBtn" title="同步">🔒</button>
+      <div class="row2"><button class="icon-btn" id="soundBtn" title="音效">🔊</button><button class="icon-btn" id="lockBtn" title="同步">🔒</button></div>
     </div>
   </header>
 
-  <!-- 冒险者执照 -->
-  <section class="panel license">
-    <div class="rank-wrap" id="rankWrap"><div class="rank" id="rank"><b id="rankLetter">F</b><i>RANK</i></div></div>
-    <div class="who">
-      <div class="title"><span id="rankTitle">见习冒险者</span><em>Lv.<span id="lvNum">1</span></em></div>
-      <div class="xpbar"><i id="xpBar" style="width:0"></i></div>
-      <div class="muted" id="xpText"></div>
-      <div class="stats">
-        <div class="stat" id="stXp"><span>累计能量</span><b id="totalXp">0</b></div>
-        <div class="stat" id="stStreak"><span>连续冒险</span><b><span id="streak">0</span>🔥</b></div>
-        <div class="stat" id="stKills"><span>讨伐数</span><b><span id="kills">0</span>⚔</b></div>
-      </div>
-    </div>
-  </section>
-
-  <nav class="tabs">
-    <button data-tab="today" class="on"><span class="ti">⚔️</span>讨伐</button>
-    <button data-tab="archive"><span class="ti">📜</span>冒险日志</button>
-    <button data-tab="setup"><span class="ti">📌</span>委托管理</button>
-    <button data-tab="sync"><span class="ti">🏰</span>公会设置</button>
-  </nav>
-
-  <!-- 讨伐 -->
+  <!-- 远征 -->
   <section id="tab-today">
-    <div class="panel">
-      <h2 class="ptitle">今日状态 <span class="sub" id="dateLine"></span></h2>
-      <div class="energy" id="energy"></div>
-      <p class="tip" id="energyTip"></p>
-    </div>
-
-    <div class="panel arena" id="arena">
-      <div class="rays"></div>
-      <div class="plate">
-        <div class="bn" id="bossName">等待召唤…<small id="bossSub">选择今日状态，怪物就会出现</small></div>
-        <div class="hpn" id="bossHp"></div>
+    <div class="scene" id="scene">
+      <div class="layer" id="scBg"></div>
+      <div class="layer fx" id="scFx"></div>
+      <div class="portal hide" id="portal"></div>
+      <div class="sc-hero" id="scHero"></div>
+      <div class="sc-mon hide" id="scMon"></div>
+      <div class="sc-chest hide" id="scChest"></div>
+      <div class="sc-top">
+        <div>
+          <div class="region" id="region"></div>
+          <button class="stance-chip hide" id="stanceChip"></button>
+        </div>
+        <div class="mplate hide" id="mplate">
+          <div class="mn" id="monName"></div>
+          <div class="ms"><span id="monTier"></span><span id="monHp"></span></div>
+          <div class="hpbar"><div class="ghost" id="hpGhost" style="width:100%"></div><div class="front" id="hpBar" style="width:100%"></div></div>
+        </div>
       </div>
-      <div class="hpbar"><div class="ghost" id="hpGhost" style="width:100%"></div><div class="front" id="hpBar" style="width:100%"></div></div>
-      <div class="stage" id="stage">
-        <div class="summon" id="summon"><span class="q">🌀</span>召唤阵静静地等待着</div>
-        <div class="monster hide" id="monster"></div>
-        <div class="shadow hide" id="shadow"></div>
+      <div class="sc-log" id="battleLog"></div>
+      <div class="chooser hide" id="chooser">
+        <button class="x hide" id="chooserX">✕ 收起</button>
+        <h3>今天的你，状态如何？</h3>
+        <div class="stances" id="stances"></div>
       </div>
-      <div class="victory hide" id="victory"><h3>讨伐成功</h3><p id="victoryMsg"></p></div>
-      <div class="battle-log" id="battleLog"></div>
     </div>
+    <p class="tip" id="energyTip"></p>
 
-    <div class="panel board">
-      <h2 class="ptitle">委托板 <span class="sub">全力出击 +20 · 小试身手 +8</span></h2>
+    <div class="frame board">
+      <h2 class="ribbon">委托板</h2>
+      <p class="sub-line" style="color:#f1d9b4">全力出击 +20 · 小试身手 +8 · 打倒怪物就能开宝箱</p>
       <div class="quests" id="quests"></div>
     </div>
 
-    <div class="panel">
-      <h2 class="ptitle"><span class="fire">🔥</span> 营火休憩 <span class="sub">真正的休息，每项回复 +3</span></h2>
-      <div class="camp" id="rests"></div>
+    <div class="frame camp">
+      <h2 class="ribbon">营火休憩</h2>
+      <div class="camp-scene" id="campScene"></div>
+      <div class="camp-body">
+        <p class="sub-line" style="margin-top:0">真正的休息也算数，每项回复 +3</p>
+        <div class="rests" id="rests"></div>
+      </div>
     </div>
 
-    <div class="panel journal">
-      <h2 class="ptitle">冒险手记 <span class="sub">写给明天的自己</span></h2>
+    <div class="frame book">
+      <div class="bm"></div>
+      <h2 class="ribbon">冒险手记</h2>
+      <p class="sub-line" style="color:#e8c9b8">写给明天的自己</p>
       <textarea id="note" placeholder="今天打了哪些怪？卡在哪里？明天想怎么做？一两句就好。"></textarea>
       <div class="row">
         <button class="btn" id="saveNote"><span class="seal">✦</span>封蜡保存</button>
@@ -370,10 +544,34 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
     </div>
   </section>
 
+  <!-- 行囊 -->
+  <section id="tab-bag" class="hide">
+    <div class="frame armory">
+      <h2 class="ribbon">勇者行装</h2>
+      <div class="arm-stage">
+        <div class="arm-col" id="slotL"></div>
+        <div class="arm-hero"><div class="pedestal"></div><div id="armHero"></div></div>
+        <div class="arm-col" id="slotR"></div>
+      </div>
+      <div class="arm-info">
+        <div class="power"><small>战 力</small><span id="armPower">0</span></div>
+        <div class="statgrid" id="statGrid"></div>
+        <div class="hairs" id="hairs"></div>
+      </div>
+    </div>
+    <div class="pending hide" id="pending"></div>
+    <div class="frame">
+      <h2 class="ribbon">行囊 <small id="invCount"></small></h2>
+      <div class="filters" id="filters"></div>
+      <div class="inv" id="inv"></div>
+    </div>
+  </section>
+
   <!-- 冒险日志 -->
   <section id="tab-archive" class="hide">
-    <div class="panel">
-      <h2 class="ptitle">冒险日志 <span class="sub">最近五周的足迹</span></h2>
+    <div class="frame">
+      <h2 class="ribbon">冒险日志</h2>
+      <p class="sub-line">最近五周的足迹 · 菱形是当天的战利品</p>
       <div class="grid" id="cal"></div>
       <div class="legend"><span><i style="background:rgba(244,199,91,.16)"></i>出发过</span><span><i style="background:rgba(244,199,91,.35)"></i>重创怪物</span><span><i style="background:var(--gold)"></i>讨伐成功</span></div>
       <div class="scroll" id="dayDetail"><span class="k">点一下日期，翻开那天的冒险记录</span></div>
@@ -382,9 +580,9 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
 
   <!-- 委托管理 -->
   <section id="tab-setup" class="hide">
-    <div class="panel">
-      <h2 class="ptitle">委托管理</h2>
-      <p class="muted" style="margin-top:0">每张委托都准备「全力出击」和「小试身手」两个版本。低能量日完成小试身手，也是一次漂亮的讨伐。</p>
+    <div class="frame">
+      <h2 class="ribbon">委托管理</h2>
+      <p class="muted" style="margin-top:4px">每张委托都准备「全力出击」和「小试身手」两个版本。低能量日完成小试身手，也是一次漂亮的讨伐。委托清单会和打卡数据一起同步到 GitHub。</p>
       <div id="qedit"></div>
       <div class="row">
         <button class="btn ghost" id="addQuest">＋ 张贴新委托</button>
@@ -395,9 +593,9 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
 
   <!-- 公会设置 -->
   <section id="tab-sync" class="hide">
-    <div class="panel" id="unlockCard">
-      <h2 class="ptitle">🔒 解锁同步</h2>
-      <p class="muted" style="margin-top:0" id="unlockHint"></p>
+    <div class="frame" id="unlockCard">
+      <h2 class="ribbon">解锁同步</h2>
+      <p class="muted" style="margin-top:4px" id="unlockHint"></p>
       <div id="unlockForm">
         <label class="f" for="pw">密码</label>
         <input type="password" id="pw" autocomplete="current-password">
@@ -406,6 +604,7 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
       </div>
       <div id="lockedOut" class="hide">
         <p>已连接 <code id="repoName"></code></p>
+        <p class="muted">打卡、委托清单、宝箱战利品和装备搭配都会一起同步。</p>
         <div class="row">
           <button class="btn ghost" id="syncNow">立即同步</button>
           <button class="btn ghost" id="lockNow">锁定并清除本机记住的凭证</button>
@@ -414,9 +613,9 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
       <div class="row hide" id="ownRepoRow"><button class="btn ghost" id="useSite">不用自己的仓库了，改回默认</button></div>
     </div>
 
-    <div class="panel">
-      <h2 class="ptitle">用你自己的 GitHub 仓库同步</h2>
-      <p class="muted" style="margin-top:0">任何人都可以用：数据会存进<b>你自己的</b>私人仓库，手机和电脑都能看到。设置只保存在这个浏览器里（token 会用你的密码加密），换一台设备需要再设置一次。</p>
+    <div class="frame">
+      <h2 class="ribbon">自己的仓库</h2>
+      <p class="muted" style="margin-top:4px">任何人都可以用：数据会存进<b>你自己的</b>私人仓库，手机和电脑都能看到。设置只保存在这个浏览器里（token 会用你的密码加密），换一台设备需要再设置一次。</p>
       <ol class="muted">
         <li>在 GitHub 新建一个<b>私人</b>仓库（例如 <code>energy-log</code>），勾选 “Add a README”。</li>
         <li>打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained token 创建页</a>：Repository access 只选这个仓库，Permissions → Repository permissions → <b>Contents</b> 设为 <b>Read and write</b>，然后生成并复制。</li>
@@ -441,9 +640,9 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
       </div>
     </div>
 
-    <div class="panel">
-      <h2 class="ptitle">备份</h2>
-      <p class="muted" style="margin-top:0">没连 GitHub 时，数据只存在这个浏览器里。可以随时导出一份。</p>
+    <div class="frame">
+      <h2 class="ribbon">备份</h2>
+      <p class="muted" style="margin-top:4px">没连 GitHub 时，数据只存在这个浏览器里。可以随时导出一份。</p>
       <div class="row">
         <button class="btn ghost" id="exportBtn">导出 JSON</button>
         <label class="btn ghost" style="cursor:pointer">导入 JSON<input type="file" id="importFile" accept=".json,application/json" class="hide"></label>
@@ -452,11 +651,34 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
   </section>
 </div>
 
-<div class="lvup hide" id="lvup">
+<nav class="dock" id="dock">
+  <button data-tab="today" class="on"><svg viewBox="0 0 24 24"><path d="M4 20 L13 11 M13 11 L18 4 L20 6 L13 11Z M20 20 L11 11 M11 11 L6 4 L4 6 L11 11Z M6.5 15.5 L8.5 17.5 M17.5 15.5 L15.5 17.5"/></svg>远征</button>
+  <button data-tab="bag"><svg viewBox="0 0 24 24"><path d="M5.5 9 h13 l1 11 H4.5Z M9 9 V6.5 a3 3 0 0 1 6 0 V9 M9 13.5 h6 M12 13.5 v2.5"/></svg>行囊<span class="badge hide" id="bagBadge"></span></button>
+  <button data-tab="archive"><svg viewBox="0 0 24 24"><path d="M7 4 h11 a2 2 0 0 1 2 2 v1 h-3 M17 7 v11 a2 2 0 0 1 -2 2 H6 a2 2 0 0 1 -2 -2 v-1 h11 M7 4 a2 2 0 0 0 -2 2 v11 M9 9 h5 M9 12.5 h5"/></svg>日志</button>
+  <button data-tab="setup"><svg viewBox="0 0 24 24"><path d="M4 5 h16 v11 H4Z M8 16 l-2 4 M16 16 l2 4 M8 9 h8 M8 12 h5"/></svg>委托</button>
+  <button data-tab="sync"><svg viewBox="0 0 24 24"><path d="M4 20 V10 h3 v2 h2 V10 h6 v2 h2 V10 h3 v10Z M10 20 v-4 a2 2 0 0 1 4 0 v4 M12 3.5 v6.5 M12 3.5 l4 1.5 L12 6.5"/></svg>公会</button>
+</nav>
+
+<!-- 开宝箱 -->
+<div class="modal hide" id="chestModal">
   <div class="box">
-    <div class="burst"></div>
+    <div class="cm-rays"></div>
+    <button class="close hide" id="cmClose">✕</button>
+    <div class="cm-stage" id="cmStage"><div class="cm-chest" id="cmChest"></div><div class="cm-item" id="cmItem"></div></div>
+    <p class="cm-hint" id="cmHint">点击宝箱开启</p>
+    <div id="cmCard"></div>
+  </div>
+</div>
+<!-- 装备详情 -->
+<div class="modal hide" id="itemModal">
+  <div class="box"><button class="close" id="imClose">✕</button><div id="imBody"></div></div>
+</div>
+<!-- 升级 -->
+<div class="modal lvup hide" id="lvup">
+  <div class="box">
+    <div class="lv-burst"></div>
     <h2>LEVEL UP!</h2>
-    <div class="rank-wrap" id="lvRankWrap"><div class="rank" id="lvRank"><b id="lvRankLetter">F</b><i>RANK</i></div></div>
+    <div class="lv-hero" id="lvHero"></div>
     <p id="lvText"></p>
     <p class="muted" id="lvQuote"></p>
     <div class="row" style="justify-content:center"><button class="btn" id="lvClose">继续冒险 →</button></div>
@@ -465,19 +687,21 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
 <div class="toast" id="toast"></div>
 
 <script src="config.js"></script>
+<script src="game.js"></script>
 <script>
 (function () {
 'use strict';
+var G = window.GAME;
 
 // ---------- 常量 ----------
-var XP_FULL = 20, XP_MINI = 8, XP_REST = 3;
+var XP_FULL = 20, XP_MINI = 8, XP_REST = 3, HP_MUL = 10;
 var ENERGY = {
-  high: { icon: '⚡', label: '斗志满满', desc: '状态绝佳', hp: 60, boss: '🐉', name: '拖延巨龙', rank: '★★★ 强敌', aura: '#ff8a3d',
+  high: { icon: '⚡', label: '斗志满满', desc: '强敌 ★★★', hp: 60, rank: '★★★ 强敌', aura: '#ff8a3d', chest: 3,
           tip: '今天的你火力全开！挑战全力出击，但记得留点体力给明天。' },
-  mid:  { icon: '🌤️', label: '平稳前行', desc: '还不错', hp: 35, boss: '👹', name: '倦怠魔', rank: '★★ 中级', aura: '#7cc4ff',
+  mid:  { icon: '🌤️', label: '平稳前行', desc: '中级 ★★', hp: 35, rank: '★★ 中级', aura: '#7cc4ff', chest: 2,
           tip: '稳稳推进的一天。全力和小试混着来，节奏比强度重要。' },
-  low:  { icon: '🌙', label: '养精蓄锐', desc: '有点累', hp: 15, boss: '🐌', name: '慢吞吞蜗牛', rank: '★ 初级', aura: '#a98bff',
-          tip: '低能量也是一种状态，不是失败。打倒小史莱姆就算赢，真正的勇者懂得照顾自己。' }
+  low:  { icon: '🌙', label: '养精蓄锐', desc: '初级 ★', hp: 15, rank: '★ 初级', aura: '#a98bff', chest: 1,
+          tip: '低能量也是一种状态，不是失败。打倒小怪物也能开宝箱，真正的勇者懂得照顾自己。' }
 };
 var RANKS = [
   { min: 1,  l: 'F', t: '见习冒险者', c: ['#c9c2b3', '#6f6a60'] },
@@ -498,22 +722,17 @@ var DEFAULT_QUESTS = [
   { id: 'game',   icon: '🕹️', name: '独立游戏', full: '开发 1 小时',  mini: '记下一个点子' }
 ];
 var LINES = {
-  full: ['会心一击！这就是全力的你。', '剑光划破夜空，怪物踉跄后退！', '漂亮！公会的大家都看到了。', '这一击，比昨天的你更强。', '气势如虹，继续压上！'],
+  full: ['会心一击！这就是全力的你。', '剑光划破天空，怪物踉跄后退！', '漂亮！公会的大家都看到了。', '这一击，比昨天的你更强。', '气势如虹，继续压上！'],
   mini: ['小小一刀，也是实打实的伤害。', '迈出第一步，最难的部分已经过去了。', '稳扎稳打，这才是老练的冒险者。', '低能量也在出手，你真的很酷。', '一点点，也在前进。'],
   rest: ['营火噼啪作响，体力慢慢回来了。', '休息也是冒险的一部分。', '好好照顾自己，是最强的增益。', '回复中…明天会更有力气。'],
-  win:  {
-    low:  '今天能量不多，你还是赢了。这才是真正的勇者。',
-    mid:  '稳稳地拿下了这一仗，节奏掌握得刚刚好！',
-    high: '巨龙倒下了！今天的你闪闪发光。'
-  },
+  win:  { low: '今天能量不多，你还是赢了。', mid: '稳稳地拿下了这一仗！', high: '强敌倒下了！今天的你闪闪发光。' },
   over: ['讨伐之后的每一击，都是额外的荣耀。', '已经赢了，还在前进？太帅了。', '超额完成！公会为你骄傲。'],
   undo: ['收回这一招，没关系。', '重新整理装备，再出发。'],
-  greet: ['欢迎回来，冒险者。今天想怎么出发？', '公会的灯一直为你亮着。', '不管昨天怎样，今天是新的一页。', '先选状态，诚实就好。']
+  greet: ['风从远方吹来，今天想去哪里冒险？', '营地的灯一直为你亮着。', '不管昨天怎样，今天是新的一页。', '先说说今天的状态，诚实就好。']
 };
-var LV_QUOTES = ['你坚持下来的每一天，都写在这块徽章上。', '慢慢来也没关系，你一直在往上走。', '公会的大家都看到了你的成长。', '这不是运气，是你一点一点攒出来的。'];
-var LS_DATA = 'energyQuest.data.v1', LS_TOKEN = 'energyQuest.token', LS_REPO = 'energyQuest.repo', LS_SOUND = 'energyQuest.sound';
+var LV_QUOTES = ['你坚持下来的每一天，都写在这身行装上。', '慢慢来也没关系，你一直在往上走。', '公会的大家都看到了你的成长。', '这不是运气，是你一点一点攒出来的。'];
+var LS_DATA = 'energyQuest.data.v1', LS_TOKEN = 'energyQuest.token', LS_REPO = 'energyQuest.repo', LS_SOUND = 'energyQuest.sound', LS_SEEN = 'energyQuest.seenItems';
 var SITE = window.ENERGY_CONFIG || {};
-// 访客自己设置的仓库优先，否则用站点 config.js 里的
 var CFG = (function () { try { var r = JSON.parse(lsGet(LS_REPO)); if (r && r.owner && r.repo && r.vault) return r; } catch (e) {} return SITE; })();
 function ownRepo() { return CFG !== SITE; }
 
@@ -524,6 +743,7 @@ function pad(n) { return n < 10 ? '0' + n : '' + n; }
 function dkey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
 function today() { return dkey(new Date()); }
 function addDays(key, n) { var p = key.split('-'); var d = new Date(+p[0], p[1] - 1, +p[2] + n); return dkey(d); }
+function niceDate(k) { var p = k.split('-'); return +p[1] + ' 月 ' + +p[2] + ' 日'; }
 function uid() { return 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -533,15 +753,16 @@ function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return
 function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
 function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
 var toastTimer;
-function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2400); }
+function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2600); }
 var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
 
 function b64FromBytes(bytes) { var s = ''; for (var i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
 function bytesFromB64(b64) { var s = atob(b64.replace(/\s/g, '')); var a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
 function utf8ToB64(str) { return b64FromBytes(new TextEncoder().encode(str)); }
 function b64ToUtf8(b64) { return new TextDecoder().decode(bytesFromB64(b64)); }
 
-// ---------- 音效（WebAudio 合成，无需音频文件） ----------
+// ---------- 音效（WebAudio 合成） ----------
 var soundOn = lsGet(LS_SOUND) !== 'off', actx = null;
 function ac() { if (!actx) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; actx = new C(); } if (actx.state === 'suspended') actx.resume(); return actx; }
 function tone(freq, t0, dur, type, vol, slide) {
@@ -570,9 +791,18 @@ var SFX = {
   summon: function () { tone(110, 0, .7, 'sawtooth', .07, 220); tone(55, 0, .8, 'sine', .2); noise(.1, .5, .08, 200); },
   win:   function () { [523, 659, 784, 1047, 784, 1047, 1319].forEach(function (f, i) { tone(f, i * .11, i === 6 ? .9 : .22, 'triangle', .16); tone(f / 2, i * .11, .22, 'square', .04); }); },
   lvup:  function () { [392, 523, 659, 784, 1047, 1319, 1568].forEach(function (f, i) { tone(f, i * .08, .5, 'triangle', .14); }); tone(196, .56, 1.2, 'sawtooth', .06); },
-  save:  function () { tone(220, 0, .15, 'sine', .25, 110); noise(0, .08, .15, 1500); tone(880, .12, .35, 'sine', .08); }
+  save:  function () { tone(220, 0, .15, 'sine', .25, 110); noise(0, .08, .15, 1500); tone(880, .12, .35, 'sine', .08); },
+  drop:  function () { tone(90, 0, .25, 'sine', .3, 50); noise(0, .12, .2, 300); },
+  rattle: function () { noise(0, .09, .18, 1800); tone(240, 0, .08, 'square', .06, 180); },
+  equip: function () { tone(1250, 0, .08, 'square', .05); tone(1880, .03, .18, 'triangle', .08); noise(0, .05, .12, 4000); },
+  open:  function (r) {
+    noise(0, .3, .2, 900);
+    var notes = [523, 659, 784, 1047, 1319, 1568, 2093].slice(0, 3 + (r || 0));
+    notes.forEach(function (f, i) { tone(f, .05 + i * .09, .5, 'triangle', .13); tone(f * 2, .05 + i * .09, .3, 'sine', .04); });
+    if (r >= 3) tone(130, .1, 1.4, 'sawtooth', .06, 260);
+  }
 };
-function sfx(n) { if (soundOn && SFX[n]) try { SFX[n](); } catch (e) {} }
+function sfx(n, arg) { if (soundOn && SFX[n]) try { SFX[n](arg); } catch (e) {} }
 function buzz(p) { if (navigator.vibrate) try { navigator.vibrate(p); } catch (e) {} }
 
 // ---------- 粒子 ----------
@@ -604,6 +834,7 @@ function tick() {
     cx.globalAlpha = Math.min(1, p.life * 1.5); cx.fillStyle = p.c;
     cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot);
     if (p.shape === 'r') cx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+    else if (p.shape === 's') { cx.beginPath(); for (var j = 0; j < 4; j++) { cx.rotate(Math.PI / 2); cx.moveTo(0, 0); cx.lineTo(p.size * .25, p.size * .25); cx.lineTo(0, p.size); } cx.fill(); }
     else { cx.beginPath(); cx.arc(0, 0, p.size / 2, 0, Math.PI * 2); cx.fill(); }
     cx.restore();
   }
@@ -611,14 +842,13 @@ function tick() {
   raf = parts.length ? requestAnimationFrame(tick) : 0;
 }
 function center(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
-function shake(big) { if (REDUCED) return; var w = $('wrap'); w.classList.remove('shake', 'shake-big'); void w.offsetWidth; w.classList.add(big ? 'shake-big' : 'shake'); }
-function flash() { if (REDUCED) return; var f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 700); }
+function shake(big) { if (REDUCED) return; restart($('wrap'), big ? 'shake-big' : 'shake'); }
+function flash(color) { if (REDUCED) return; var f = document.createElement('div'); f.className = 'flash'; if (color) f.style.setProperty('--fc', color); document.body.appendChild(f); setTimeout(function () { f.remove(); }, 700); }
 
-// 从按钮飞向怪物的能量球
 function projectile(fromEl, toEl, color, cb) {
   if (REDUCED || !toEl.offsetParent) { cb(); return; }
   var a = center(fromEl), b = center(toEl), orb = document.createElement('div');
-  orb.style.cssText = 'position:fixed;z-index:41;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff,' + color + ' 60%,transparent 70%);box-shadow:0 0 18px ' + color + ',0 0 36px ' + color;
+  orb.style.cssText = 'position:fixed;z-index:56;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff,' + color + ' 60%,transparent 70%);box-shadow:0 0 18px ' + color + ',0 0 36px ' + color;
   document.body.appendChild(orb);
   var mid = { x: (a.x + b.x) / 2 + (Math.random() - .5) * 120, y: Math.min(a.y, b.y) - 80 };
   var anim = orb.animate([
@@ -630,15 +860,16 @@ function projectile(fromEl, toEl, color, cb) {
   var landed = false;
   function done() { if (landed) return; landed = true; clearInterval(trail); orb.remove(); cb(); }
   anim.onfinish = done;
-  setTimeout(done, 650); // 动画被暂停（如切到后台）时也保证命中
+  setTimeout(done, 650);
 }
 
 // ---------- 数据 ----------
-function blank() { return { v: 1, quests: DEFAULT_QUESTS.slice(), questsT: 0, days: {} }; }
+function blank() { return { v: 1, quests: DEFAULT_QUESTS.slice(), questsT: 0, days: {}, hero: { eq: {}, hair: G.HAIRS[0], t: 0 } }; }
 var data = (function () { try { var d = JSON.parse(lsGet(LS_DATA)); if (d && d.days) return d; } catch (e) {} return blank(); })();
 function day(key) { return data.days[key] || (data.days[key] = { energy: null, done: {}, rests: [], note: '', t: 0 }); }
 function touch(key) { day(key).t = Date.now(); persist(); }
 function persist() { lsSet(LS_DATA, JSON.stringify(data)); scheduleSync(); }
+function hero() { if (!data.hero) data.hero = { eq: {}, hair: G.HAIRS[0], t: 0 }; if (!data.hero.eq) data.hero.eq = {}; return data.hero; }
 
 function dayXp(d) {
   if (!d) return 0;
@@ -655,71 +886,153 @@ function streak() {
   while (dayXp(data.days[k]) > 0) { n++; k = addDays(k, -1); }
   return n;
 }
-function kills() { var n = 0; for (var k in data.days) { var d = data.days[k]; if (d.energy && dayXp(d) >= ENERGY[d.energy].hp) n++; } return n; }
+function killed(d) { return !!(d && d.energy && ENERGY[d.energy] && dayXp(d) >= ENERGY[d.energy].hp); }
+function kills() { var n = 0; for (var k in data.days) if (killed(data.days[k])) n++; return n; }
+function activeDays() { var n = 0; for (var k in data.days) if (dayXp(data.days[k]) > 0) n++; return n; }
+function monOf(k, d) { return d && d.energy ? G.genMonster(k, d.energy) : null; }
 
-// 按日期合并，两边都改过时以较新的为准
+// 装备
+function allItems() { return Object.keys(data.days).sort().reverse().map(function (k) { return data.days[k].loot; }).filter(Boolean); }
+function itemById(id) { var d = data.days[id]; return d && d.loot || null; }
+function eqItems() { var h = hero(), o = {}; G.SLOT_KEYS.forEach(function (s) { var it = itemById(h.eq[s]); o[s] = it && it.s === s ? it : null; }); return o; }
+function isEquipped(it) { return hero().eq[it.s] === it.id; }
+function pendingChests() { return Object.keys(data.days).sort().filter(function (k) { return killed(data.days[k]) && !data.days[k].loot; }); }
+function heroStats() {
+  var lv = levelInfo(totalXp()).lv, st = { atk: 10 + lv * 3, hp: 200 + lv * 40, def: 8 + lv * 2, crit: 5, critd: 50, spd: 100, luck: 0 };
+  var eq = eqItems();
+  G.SLOT_KEYS.forEach(function (s) { var it = eq[s]; if (!it) return; st[it.main.k] += it.main.v; it.subs.forEach(function (x) { st[x.k] += x.v; }); });
+  return st;
+}
+function powerOf(st) { var p = 0; for (var k in st) p += st[k] * G.STATS[k].pw; return Math.round(p); }
+function rollLoot(k) {
+  var d = data.days[k], mon = monOf(k, d), st = heroStats();
+  var n = allItems().length;
+  return G.genItem(k, { id: k, luck: st.luck + Math.min(10, streak()), minR: (n + 1) % 10 === 0 ? 3 : 0, lv: levelInfo(totalXp()).lv, from: mon ? mon.name : '' });
+}
+var seen = (function () { try { return JSON.parse(lsGet(LS_SEEN)) || {}; } catch (e) { return {}; } })();
+function markSeen(id) { if (!seen[id]) { seen[id] = 1; lsSet(LS_SEEN, JSON.stringify(seen)); } }
+
+// 按日期合并，两边都改过时以较新的为准；战利品不会因为合并丢失
 function merge(local, remote) {
   var out = { v: 1, days: {} };
   var lq = local.questsT || 0, rq = remote.questsT || 0;
   out.quests = rq > lq ? remote.quests : local.quests; out.questsT = Math.max(lq, rq);
+  var lh = local.hero || null, rh = remote.hero || null;
+  out.hero = !lh ? rh : !rh ? lh : ((rh.t || 0) > (lh.t || 0) ? rh : lh);
   var keys = {}; var k;
   for (k in local.days) keys[k] = 1; for (k in remote.days) keys[k] = 1;
   for (k in keys) {
     var a = local.days[k], b = remote.days[k];
-    out.days[k] = !a ? b : !b ? a : ((b.t || 0) > (a.t || 0) ? b : a);
+    var win = !a ? b : !b ? a : ((b.t || 0) > (a.t || 0) ? b : a);
+    var other = win === a ? b : a;
+    if (!win.loot && other && other.loot) win = Object.assign({}, win, { loot: other.loot });
+    out.days[k] = win;
   }
+  if (!out.hero) out.hero = { eq: {}, hair: G.HAIRS[0], t: 0 };
   return out;
 }
 
-// ---------- 渲染 ----------
-var shown = { xp: null, streak: null, kills: null };
-function paintRank(el, wrap, r) { el.style.setProperty('--rk1', r.c[0]); el.style.setProperty('--rk2', r.c[1]); wrap.style.setProperty('--rkglow', r.c[0] + '66'); }
-function bump(id, val, key) { if (shown[key] !== null && shown[key] !== val) { var s = $(id); s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); } shown[key] = val; }
+// ---------- 渲染：HUD ----------
+var shown = { pw: null, streak: null, kills: null };
+function bump(id, val, key) { if (shown[key] !== null && shown[key] !== val) restart($(id), 'pop'); shown[key] = val; }
+var heroKey = '';
+function heroHTML(opt) { return G.heroSVG(eqItems(), Object.assign({ hair: hero().hair }, opt || {})); }
+function renderHeroes(force) {
+  var eq = eqItems(), k = JSON.stringify(hero().eq) + hero().hair + G.SLOT_KEYS.map(function (s) { return eq[s] ? 1 : 0; }).join('');
+  if (k === heroKey && !force) return;
+  heroKey = k;
+  $('scHero').innerHTML = heroHTML();
+  $('avatar').innerHTML = heroHTML({ crop: '24 4 72 72' });
+  if (!$('tab-bag').classList.contains('hide')) $('armHero').innerHTML = heroHTML();
+}
 function renderPlayer() {
-  var xp = totalXp(), li = levelInfo(xp), r = rankOf(li.lv);
-  $('lvNum').textContent = li.lv; $('rankLetter').textContent = r.l; $('rankTitle').textContent = r.t;
-  paintRank($('rank'), $('rankWrap'), r);
-  $('totalXp').textContent = xp; $('streak').textContent = streak(); $('kills').textContent = kills();
-  bump('stXp', xp, 'xp'); bump('stStreak', streak(), 'streak'); bump('stKills', kills(), 'kills');
+  var xp = totalXp(), li = levelInfo(xp), r = rankOf(li.lv), pw = powerOf(heroStats()), st = streak(), kl = kills();
+  $('lvNum').textContent = li.lv; $('avRank').textContent = r.l; $('rankTitle').textContent = r.t;
+  $('avRank').style.setProperty('--rk1', r.c[0]); $('avRank').style.setProperty('--rk2', r.c[1]);
+  $('powerNum').textContent = pw; $('streak').textContent = st; $('kills').textContent = kl;
+  bump('chPw', pw, 'pw'); bump('chStreak', st, 'streak'); bump('chKills', kl, 'kills');
   $('xpBar').style.width = (li.cur / li.need * 100) + '%';
   var next = rankOf(li.lv + 1);
-  $('xpText').textContent = '距离 Lv.' + (li.lv + 1) + ' 还需 ' + (li.need - li.cur) + ' 能量' + (next !== r ? ' · 晋升 ' + next.l + ' 级！' : '');
+  $('xpText').textContent = '累计能量 ' + xp + ' · 距 Lv.' + (li.lv + 1) + ' 还需 ' + (li.need - li.cur) + (next !== r ? ' · 将晋升 ' + next.l + ' 级' : '');
+  var pc = pendingChests().length;
+  $('bagBadge').textContent = pc; $('bagBadge').classList.toggle('hide', !pc);
+  renderHeroes();
 }
 
+// ---------- 渲染：远征场景 ----------
+var sceneKey = '', monKey = '', battleState = '', chooserOpen = false;
+function renderScene() {
+  var k = today(), tod = G.timeOfDay(), b = G.biomeOf(k), key = k + tod;
+  if (sceneKey !== key) {
+    sceneKey = key;
+    $('scBg').innerHTML = G.sceneSVG(b, tod, k);
+    $('scFx').innerHTML = G.fxHTML(G.BIOMES[b].fx, tod, k, 18);
+    $('portal').innerHTML = G.portalSVG();
+  }
+  $('region').innerHTML = '<b>' + esc(G.BIOMES[b].n) + '</b><span>' + G.TOD_NAME[tod] + ' · 远征第 ' + Math.max(1, activeDays() + (dayXp(data.days[k]) ? 0 : 1)) + ' 天</span>';
+}
 function setLog(text) { $('battleLog').innerHTML = '<span>' + esc(text) + '</span>'; }
-
-var bossState = null; // 'none' | 'alive' | 'dead'
-function renderBoss(anim) {
-  var d = day(today()), e = d.energy ? ENERGY[d.energy] : null, xp = dayXp(d);
-  var m = $('monster'), arena = $('arena');
+function renderStances() {
+  var d = day(today());
+  $('stances').innerHTML = Object.keys(ENERGY).map(function (k) {
+    var v = ENERGY[k];
+    return '<button class="stance' + (d.energy === k ? ' on' : '') + '" data-e="' + k + '" style="--ac:' + v.aura + '"><div class="orb">' + v.icon + '</div><b>' + v.label + '</b><span>' + v.desc + '</span></button>';
+  }).join('');
+}
+function chestTile(it, cls) {
+  var R = G.RARITY[it.r];
+  return '<span class="tile' + (cls ? ' ' + cls : '') + '" style="--rc:' + R.c + ';--rg:' + R.g + '">' + G.iconSVG(it) + '<span class="stars">' + '★'.repeat(it.r + 1) + '</span>' + (isEquipped(it) ? '<span class="eqd">装备中</span>' : '') + '</span>';
+}
+function renderBattle(anim) {
+  var k = today(), d = day(k), e = d.energy ? ENERGY[d.energy] : null, mon = monOf(k, d), xp = dayXp(d);
+  var m = $('scMon'), ch = $('scChest');
+  renderScene();
+  var showChooser = !e || chooserOpen;
+  $('chooser').classList.toggle('hide', !showChooser);
+  $('chooserX').classList.toggle('hide', !e);
+  if (showChooser) renderStances();
+  $('stanceChip').classList.toggle('hide', !e);
+  $('energyTip').textContent = e ? e.tip : '诚实地选就好。状态低不是失败，只是今天遇到的怪物比较小。';
   if (!e) {
-    bossState = 'none';
-    arena.style.setProperty('--aura', '#a98bff'); arena.classList.remove('won');
-    $('bossName').innerHTML = '等待召唤…<small>选择今日状态，怪物就会出现</small>';
-    $('bossHp').textContent = ''; $('hpBar').style.width = '100%'; $('hpGhost').style.width = '100%';
-    $('summon').classList.remove('hide'); m.classList.add('hide'); $('shadow').classList.add('hide'); $('victory').classList.add('hide');
+    battleState = 'none'; monKey = '';
+    $('portal').classList.remove('hide'); m.classList.add('hide'); ch.classList.add('hide'); $('mplate').classList.add('hide');
     return;
   }
-  var left = Math.max(0, e.hp - xp), pct = left / e.hp * 100, dead = left === 0;
-  arena.style.setProperty('--aura', e.aura);
-  $('bossName').innerHTML = esc(e.name) + '<small>' + esc(e.rank) + ' · HP ' + e.hp + '</small>';
-  $('bossHp').textContent = left + ' / ' + e.hp;
+  $('stanceChip').style.setProperty('--ac', e.aura);
+  $('stanceChip').innerHTML = e.icon + ' ' + e.label + ' · 更换';
+  $('portal').classList.add('hide');
+  var left = Math.max(0, e.hp - xp), dead = left === 0, lv = levelInfo(totalXp()).lv;
+  $('mplate').classList.remove('hide');
+  $('monName').textContent = mon.name;
+  $('monTier').textContent = e.rank + ' · Lv.' + (lv + { low: 0, mid: 2, high: 5 }[d.energy]);
+  $('monHp').textContent = dead ? '已讨伐' : 'HP ' + left * HP_MUL + ' / ' + e.hp * HP_MUL;
+  var pct = left / e.hp * 100;
   $('hpBar').style.width = pct + '%'; $('hpGhost').style.width = pct + '%';
-  $('summon').classList.add('hide'); m.classList.remove('hide'); $('shadow').classList.toggle('hide', dead);
-  arena.classList.toggle('won', dead);
-  $('victory').classList.toggle('hide', !dead);
-  $('victoryMsg').textContent = LINES.win[d.energy];
-  if (dead) {
-    if (anim === 'kill') {
-      m.textContent = e.boss; m.className = 'monster dead';
-      setTimeout(function () { m.textContent = '🎁'; m.className = 'monster chest'; }, 1000);
-    } else if (bossState !== 'dead' || m.textContent !== '🎁') { m.textContent = '🎁'; m.className = 'monster' + (anim ? ' chest' : ''); }
-    bossState = 'dead';
-  } else {
-    m.textContent = e.boss;
-    if (anim === 'enter' || bossState !== 'alive') { m.className = 'monster'; if (anim) { void m.offsetWidth; m.className = 'monster enter'; } }
-    bossState = 'alive';
+  var mk = k + d.energy;
+  if (!dead) {
+    ch.classList.add('hide');
+    if (mk !== monKey || battleState !== 'alive') { m.innerHTML = G.monsterSVG(mon); monKey = mk; m.className = 'sc-mon'; if (anim === 'enter' || battleState === 'dead') restart(m, 'enter'); }
+    m.classList.remove('hide');
+    battleState = 'alive';
+    return;
   }
+  // 已讨伐：宝箱
+  function showChest(drop) {
+    m.classList.add('hide');
+    ch.classList.remove('hide');
+    if (d.loot) {
+      ch.className = 'sc-chest open';
+      ch.innerHTML = G.chestSVG(d.loot.r) + '<div class="sc-loot">' + chestTile(d.loot) + '</div>';
+    } else {
+      ch.className = 'sc-chest idle' + (drop ? ' drop' : '');
+      ch.innerHTML = G.chestSVG(e.chest) + '<span class="lbl">点击开启</span>';
+    }
+  }
+  if (anim === 'kill' && battleState === 'alive') {
+    m.className = 'sc-mon dead';
+    battleState = 'dead';
+    setTimeout(function () { showChest(true); sfx('drop'); }, 900);
+  } else if (battleState !== 'dead' || anim === 'refresh' || anim === 'chest') { battleState = 'dead'; showChest(false); }
 }
 
 function renderQuests() {
@@ -735,26 +1048,167 @@ function renderQuests() {
     return '<div class="note">' + (st ? '<div class="stamp">' + (st === 'full' ? '讨伐' : '完成') + '</div>' : '') +
       '<div class="nh"><span class="ni">' + esc(q.icon) + '</span><div class="nn">' + esc(q.name) + '<small>' + (st ? '已完成 · 点击可撤回' : '委托中') + '</small></div></div>' +
       '<div class="acts">' + b('full', '⚔', q.full, XP_FULL) + b('mini', '🗡', q.mini, XP_MINI) + '</div></div>';
-  }).join('') || '<p class="muted">委托板空空的。去「委托管理」张贴第一张委托吧。</p>';
+  }).join('') || '<p class="muted">委托板空空的。去「委托」张贴第一张委托吧。</p>';
+}
+
+function campSVG() {
+  var r = G.rng('camp'), s = '<svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="cpsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1638"/><stop offset="1" stop-color="#3a2c5e"/></linearGradient><radialGradient id="cpglow"><stop offset="0" stop-color="#ffb35c" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a3d" stop-opacity="0"/></radialGradient></defs>';
+  s += '<rect width="400" height="150" fill="url(#cpsky)"/>';
+  for (var i = 0; i < 40; i++) s += '<circle class="star" style="animation-delay:-' + (r() * 3).toFixed(1) + 's" cx="' + (r() * 400).toFixed(0) + '" cy="' + (r() * 80).toFixed(0) + '" r="' + (.5 + r()).toFixed(1) + '" fill="#fff"/>';
+  s += '<circle cx="70" cy="34" r="11" fill="#fff6dc"/><circle cx="75" cy="30" r="10" fill="#141c40"/>';
+  s += '<path d="M0 112 Q40 92 80 104 Q120 86 160 100 Q200 88 240 102 Q290 84 330 100 Q370 90 400 104 L400 150 L0 150Z" fill="#1e2546"/>';
+  for (i = 0; i < 12; i++) { var x = i * 36 + r() * 12, h = 30 + r() * 30; s += '<path d="M' + x + ' ' + (112 - h) + ' L' + (x + 10) + ' 112 L' + (x - 10) + ' 112Z" fill="#141a36"/>'; }
+  s += '<path d="M0 124 Q200 112 400 124 L400 150 L0 150Z" fill="#2c2a4a"/>';
+  s += '<ellipse class="fire-glow" cx="200" cy="120" rx="120" ry="50" fill="url(#cpglow)"/>';
+  s += '<g transform="translate(96 126)"><path d="M0 0 L26 -40 L52 0Z" fill="#c9824a" stroke="#2b2135" stroke-width="1.5"/><path d="M26 -40 L52 0 L36 0Z" fill="#9a5a30"/><path d="M20 0 L26 -14 L32 0Z" fill="#2b1a10"/><circle cx="26" cy="-42" r="2" fill="#ffd98a"/></g>';
+  s += '<g transform="translate(300 126)"><path d="M0 0 L0 -30" stroke="#5a3d2a" stroke-width="3"/><circle cx="0" cy="-34" r="5" fill="#ffd98a"/><circle cx="0" cy="-34" r="12" fill="#ffd98a" opacity=".3"/></g>';
+  s += '<g transform="translate(200 128)">';
+  s += '<path d="M-26 2 L22 -8" stroke="#6b4428" stroke-width="7" stroke-linecap="round"/><path d="M-22 -8 L26 2" stroke="#7d5232" stroke-width="7" stroke-linecap="round"/>';
+  s += '<path class="flame" d="M-16 -2 Q-20 -24 -4 -40 Q-6 -24 4 -18 Q8 -34 4 -48 Q22 -30 16 -2Z" fill="#ff7a3d"/>';
+  s += '<path class="flame f2" d="M-10 -2 Q-12 -18 -2 -30 Q0 -18 6 -16 Q8 -26 6 -34 Q16 -20 10 -2Z" fill="#ffb347"/>';
+  s += '<path class="flame f3" d="M-5 -2 Q-6 -12 0 -20 Q6 -12 5 -2Z" fill="#fff2b0"/>';
+  for (i = 0; i < 6; i++) s += '<circle class="spark" style="--sx:' + ((r() - .5) * 40).toFixed(0) + 'px;animation-delay:-' + (r() * 2.4).toFixed(1) + 's" cx="' + ((r() - .5) * 16).toFixed(0) + '" cy="-20" r="1.4" fill="#ffd27a"/>';
+  s += '</g>';
+  s += '<g transform="translate(244 96) scale(.36)">' + '</g>';
+  return s + '</svg>';
 }
 
 function renderToday(anim) {
   var d = day(today());
-  var now = new Date(); $('dateLine').textContent = (now.getMonth() + 1) + ' 月 ' + now.getDate() + ' 日 · 星期' + '日一二三四五六'[now.getDay()];
-  $('energy').innerHTML = Object.keys(ENERGY).map(function (k) {
-    var v = ENERGY[k];
-    return '<button class="ecard' + (d.energy === k ? ' on' : '') + '" data-e="' + k + '"><span class="ei">' + v.icon + '</span><b>' + v.label + '</b><span>' + v.desc + '</span></button>';
-  }).join('');
-  $('energyTip').textContent = d.energy ? ENERGY[d.energy].tip : '诚实地选就好。状态低不是失败，只是今天的怪物比较小。';
-  renderBoss(anim);
+  renderBattle(anim);
   renderQuests();
   $('rests').innerHTML = RESTS.map(function (r) {
-    return '<button class="ember' + (d.rests.indexOf(r) >= 0 ? ' done' : '') + '" data-r="' + esc(r) + '">' + esc(r) + (d.rests.indexOf(r) >= 0 ? ' ✓' : '') + '</button>';
+    var on = d.rests.indexOf(r) >= 0;
+    return '<button class="stone' + (on ? ' done' : '') + '" data-r="' + esc(r) + '">' + esc(r) + (on ? ' ✓' : '') + '</button>';
   }).join('');
   if (document.activeElement !== $('note')) $('note').value = d.note || '';
   renderPlayer();
 }
 
+// ---------- 渲染：行囊 ----------
+var bagFilter = 'all';
+function renderBag() {
+  var eq = eqItems(), st = heroStats(), h = hero();
+  $('armHero').innerHTML = heroHTML();
+  function slot(s) {
+    var it = eq[s];
+    return '<button class="slot" data-slot="' + s + '">' + (it ? chestTile(it).replace('<span class="eqd">装备中</span>', '') : '<span class="tile empty">+</span>') + '<small>' + G.SLOTS[s].n + '</small></button>';
+  }
+  $('slotL').innerHTML = ['helm', 'armor', 'cape'].map(slot).join('');
+  $('slotR').innerHTML = ['weapon', 'charm'].map(slot).join('');
+  $('armPower').textContent = powerOf(st);
+  $('statGrid').innerHTML = ['atk', 'hp', 'def', 'spd', 'crit', 'critd', 'luck'].map(function (k) {
+    return '<div><span>' + G.STATS[k].n + '</span><b>' + G.statText(k, Math.round(st[k] * 10) / 10) + '</b></div>';
+  }).join('') + '<div><span>连续加成</span><b>+' + Math.min(10, streak()) + '</b></div>';
+  $('hairs').innerHTML = '<span class="muted">发色</span>' + G.HAIRS.map(function (c) { return '<button data-hair="' + c + '" class="' + (h.hair === c ? 'on' : '') + '" style="background:' + c + '" title="换发色"></button>'; }).join('');
+  var pend = pendingChests();
+  $('pending').classList.toggle('hide', !pend.length);
+  if (pend.length) $('pending').innerHTML = '<div class="pc">' + G.chestSVG(3) + '</div><div style="flex:1"><b>' + pend.length + ' 个宝箱待开启</b><div class="muted">来自 ' + niceDate(pend[0]) + (pend.length > 1 ? ' 等讨伐' : ' 的讨伐') + '。幸运和连续冒险会提升品质，每第 10 个宝箱至少是史诗。</div></div><button class="btn">开启</button>';
+  var items = allItems();
+  $('invCount').textContent = items.length + ' 件';
+  $('filters').innerHTML = [['all', '全部']].concat(G.SLOT_KEYS.map(function (s) { return [s, G.SLOTS[s].n]; })).map(function (f) {
+    return '<button data-f="' + f[0] + '" class="' + (bagFilter === f[0] ? 'on' : '') + '">' + f[1] + '</button>';
+  }).join('');
+  var list = items.filter(function (it) { return bagFilter === 'all' || it.s === bagFilter; }).sort(function (a, b) { return (isEquipped(b) - isEquipped(a)) || (b.r - a.r) || (b.id > a.id ? 1 : -1); });
+  $('inv').innerHTML = list.map(function (it) { return '<button data-item="' + it.id + '">' + chestTile(it, seen[it.id] ? '' : 'new') + '</button>'; }).join('') ||
+    '<div class="empty-msg" style="grid-column:1/-1">' + (items.length ? '这个分类还没有装备。' : '行囊还空着。打倒今天的怪物，开启第一个宝箱吧！') + '</div>';
+}
+
+function itemCard(it, compare) {
+  var R = G.RARITY[it.r], S = G.STATS;
+  var html = '<div class="icard" style="--rc:' + R.c + ';--rg:' + R.g + '"><div class="ic-top">' + chestTile(it) +
+    '<div><div class="ic-name">' + esc(it.name) + '</div><div class="ic-stars">' + '★'.repeat(it.r + 1) + '<span style="opacity:.25">' + '★'.repeat(4 - it.r) + '</span> <span style="color:' + R.c + ';font-size:.75rem">' + R.n + '</span></div><div class="ic-type">' + esc(G.itemType(it)) + ' · ' + esc((G.METALS[it.m] || {}).n || '') + ' · Lv.' + it.lv + '</div></div></div>' +
+    '<div class="ic-main"><span>' + S[it.main.k].n + '</span><b>+' + G.statText(it.main.k, it.main.v) + '</b></div>' +
+    '<ul class="ic-subs">' + it.subs.map(function (s) { return '<li>' + S[s.k].n + ' +' + G.statText(s.k, s.v) + '</li>'; }).join('') + '</ul>' +
+    '<p class="ic-fl">「' + esc(it.fl) + '」</p>' +
+    '<div class="ic-from">得自 ' + niceDate(it.id) + (it.from ? ' · 讨伐 ' + esc(it.from) : '') + '</div>';
+  var cur = eqItems()[it.s], ip = G.itemPower(it);
+  if (compare) {
+    var diff = cur && cur !== it ? ip - G.itemPower(cur) : null;
+    html += '<div class="ic-pw"><span>装备战力 <b>' + ip + '</b></span>' + (isEquipped(it) ? '<span class="up">✓ 装备中</span>' : diff === null ? '<span class="up">▲ 空槽位</span>' : '<span class="' + (diff >= 0 ? 'up' : 'down') + '">' + (diff >= 0 ? '▲ +' : '▼ ') + diff + ' 对比当前</span>') + '</div>';
+  }
+  return html + '</div>';
+}
+function itemActions(it) {
+  return '<div class="acts2">' + (isEquipped(it) ? '<button class="btn ghost" data-act="unequip" data-id="' + it.id + '">卸下</button>' : '<button class="btn" data-act="equip" data-id="' + it.id + '">装备</button>') + '<button class="btn ghost" data-act="close">关闭</button></div>';
+}
+function showItem(it) {
+  markSeen(it.id);
+  $('imBody').innerHTML = itemCard(it, true) + itemActions(it);
+  $('itemModal').classList.remove('hide');
+}
+function equip(it) {
+  var h = hero(); h.eq[it.s] = it.id; h.t = Date.now(); persist();
+  sfx('equip'); buzz(20); renderPlayer(); renderBattle(); if (!$('tab-bag').classList.contains('hide')) renderBag();
+  restart($('scHero'), 'cheer');
+  toast('已装备「' + it.name + '」');
+}
+function unequip(slot) {
+  var h = hero(); delete h.eq[slot]; h.t = Date.now(); persist();
+  sfx('undo'); renderPlayer(); if (!$('tab-bag').classList.contains('hide')) renderBag();
+}
+function modalAct(ev) {
+  var b = ev.target.closest('[data-act]'); if (!b) return;
+  var act = b.dataset.act, it = b.dataset.id ? itemById(b.dataset.id) : null;
+  if (act === 'equip' && it) equip(it);
+  if (act === 'unequip' && it) unequip(it.s);
+  if (act === 'next') { closeModals(); var p = pendingChests(); if (p.length) setTimeout(function () { openChest(p[0]); }, 250); return; }
+  closeModals();
+}
+function closeModals() { ['itemModal', 'chestModal'].forEach(function (id) { $(id).classList.add('hide'); }); }
+$('itemModal').addEventListener('click', function (ev) { if (ev.target.id === 'itemModal' || ev.target.id === 'imClose') return closeModals(); modalAct(ev); });
+$('chestModal').addEventListener('click', function (ev) { if ((ev.target.id === 'chestModal' || ev.target.id === 'cmClose') && !chestBusy && cmOpened) return closeModals(); modalAct(ev); });
+
+// ---------- 开宝箱 ----------
+var cmKey = null, chestBusy = false, cmOpened = false;
+function openChest(k) {
+  var d = data.days[k]; if (!d || !killed(d)) return;
+  if (d.loot) { showItem(d.loot); return; }
+  cmKey = k; chestBusy = false; cmOpened = false;
+  var mdl = $('chestModal'), e = ENERGY[d.energy];
+  mdl.classList.remove('revealed'); mdl.style.setProperty('--rc', '#ffe08f');
+  $('cmChest').className = 'cm-chest'; $('cmChest').innerHTML = G.chestSVG(e.chest); restart($('cmChest'), 'in');
+  $('cmItem').innerHTML = ''; $('cmCard').innerHTML = ''; $('cmClose').classList.add('hide');
+  var mon = monOf(k, d);
+  $('cmHint').textContent = '点击宝箱开启'; $('cmHint').classList.remove('hide');
+  $('cmCard').innerHTML = '<p class="muted" style="margin-top:8px">' + niceDate(k) + ' · 讨伐「' + esc(mon.name) + '」的战利品</p>';
+  mdl.classList.remove('hide'); sfx('drop');
+}
+$('cmStage').addEventListener('click', function () {
+  if (chestBusy || cmOpened || !cmKey) return;
+  var d = data.days[cmKey]; if (!d) return;
+  chestBusy = true;
+  var item = rollLoot(cmKey), R = G.RARITY[item.r], mdl = $('chestModal'), c = $('cmChest');
+  d.loot = item; touch(cmKey);
+  $('cmHint').classList.add('hide');
+  var steps = REDUCED ? [0, 0, 0, 0] : [0, 420, 840, 1300];
+  setTimeout(function () { restart(c, 's1'); sfx('rattle'); buzz(20); }, steps[0]);
+  setTimeout(function () { if (item.r >= 2) mdl.style.setProperty('--rc', R.c); restart(c, 's2'); sfx('rattle'); buzz(30); }, steps[1]);
+  setTimeout(function () { mdl.style.setProperty('--rc', R.c); restart(c, 's3'); sfx('rattle'); buzz(item.r >= 3 ? [40, 30, 80] : 40); }, steps[2]);
+  setTimeout(function () {
+    c.className = 'cm-chest'; c.innerHTML = G.chestSVG(item.r);
+    setTimeout(function () { c.classList.add('open'); }, 40);
+    mdl.classList.add('revealed');
+    $('cmItem').innerHTML = chestTile(item);
+    flash(R.c); sfx('open', item.r); buzz(item.r >= 3 ? [80, 50, 200] : 60);
+    var p = center(c);
+    burst(p.x, p.y - 20, { n: 40 + item.r * 20, speed: 6 + item.r * 1.5, up: true, size: 6, shape: 's', colors: [R.c, '#fff', R.c, '#ffe08f'] });
+    if (item.r >= 3) { confetti(); shake(item.r >= 4); }
+    setTimeout(function () {
+      markSeen(item.id);
+      $('cmCard').innerHTML = '<div class="cm-rar">' + R.n + '</div>' + itemCard(item, true) +
+        '<div class="acts2"><button class="btn" data-act="equip" data-id="' + item.id + '">立即装备</button>' +
+        (pendingChests().length ? '<button class="btn ghost" data-act="next">下一个宝箱（' + pendingChests().length + '）</button>' : '<button class="btn ghost" data-act="close">收入行囊</button>') + '</div>';
+      $('cmClose').classList.remove('hide');
+      chestBusy = false; cmOpened = true;
+      renderPlayer(); renderBattle('chest');
+      if (!$('tab-bag').classList.contains('hide')) renderBag();
+      if (!$('tab-archive').classList.contains('hide')) renderArchive();
+    }, REDUCED ? 0 : 750);
+  }, steps[3]);
+});
+
+// ---------- 日志 ----------
 var selDay = null;
 function renderArchive() {
   var t = today(), p = t.split('-'), now = new Date(+p[0], p[1] - 1, +p[2]);
@@ -763,23 +1217,27 @@ function renderArchive() {
   for (var k = start; k <= t; k = addDays(k, 1)) {
     var d = data.days[k], xp = dayXp(d), lvl = 0;
     if (xp > 0) { var hp = d.energy ? ENERGY[d.energy].hp : 35; lvl = xp >= hp ? 3 : xp >= hp / 2 ? 2 : 1; }
-    html += '<button class="day l' + lvl + (k === t ? ' today' : '') + (k === selDay ? ' sel' : '') + '" data-d="' + k + '" title="' + k + ' · ' + xp + ' 能量">' + (+k.slice(8)) + '</button>';
+    var lt = d && d.loot ? '<i class="lt" style="--rc:' + G.RARITY[d.loot.r].c + '"></i>' : killed(d) ? '<i class="lt closed"></i>' : '';
+    html += '<button class="day l' + lvl + (k === t ? ' today' : '') + (k === selDay ? ' sel' : '') + '" data-d="' + k + '" title="' + k + ' · ' + xp + ' 能量">' + (+k.slice(8)) + lt + '</button>';
   }
   $('cal').innerHTML = html;
   if (selDay) showDay(selDay);
 }
 function showDay(k) {
   var d = data.days[k];
-  if (!d || (!dayXp(d) && !d.note && !d.energy)) { $('dayDetail').innerHTML = '<b>' + k + '</b>\n<span class="k">这一天在公会歇脚。没关系，回来就好。</span>'; return; }
-  var e = d.energy ? ENERGY[d.energy] : null, xp = dayXp(d);
+  if (!d || (!dayXp(d) && !d.note && !d.energy)) { $('dayDetail').innerHTML = '<b>' + k + '</b>\n<span class="k">这一天在营地歇脚。没关系，回来就好。</span>'; return; }
+  var e = d.energy ? ENERGY[d.energy] : null, xp = dayXp(d), mon = monOf(k, d);
   var done = data.quests.filter(function (q) { return d.done[q.id]; }).map(function (q) { return esc(q.icon + ' ' + q.name) + '（' + (d.done[q.id] === 'full' ? '全力' : '小试') + '）'; });
   var extra = Object.keys(d.done).filter(function (id) { return !data.quests.some(function (q) { return q.id === id; }); }).length;
   if (extra) done.push(extra + ' 张已撤下的委托');
+  var mini = '';
+  if (mon) mini = '<div class="mini"><div class="mon">' + G.monsterSVG(mon) + '</div><div><b style="font-size:.95rem">' + esc(mon.name) + '</b><br><span class="k">' + esc(G.BIOMES[G.biomeOf(k)].n) + ' · ' + (killed(d) ? '🏆 已讨伐' : '还剩 ' + (e.hp - xp) * HP_MUL + ' HP') + '</span></div>' +
+    (d.loot ? '<button data-item="' + k + '" style="margin-left:auto">' + chestTile(d.loot) + '</button>' : killed(d) ? '<button data-open="' + k + '" class="btn" style="margin-left:auto;padding:6px 12px">开宝箱</button>' : '') + '</div>';
   $('dayDetail').innerHTML =
-    '<b>' + k + '</b>' + (e ? '  ' + e.icon + ' ' + e.label : '') + '  · ' + xp + ' 能量' +
-    (e ? (xp >= e.hp ? '\n🏆 讨伐了' + esc(e.name) : '\n' + esc(e.name) + '还剩 ' + (e.hp - xp) + ' HP') : '') +
-    '\n\n<span class="k">完成委托</span>\n' + (done.join('、') || '无') +
+    '<b>' + k + '</b>' + (e ? '  ' + e.icon + ' ' + e.label : '') + '  · ' + xp + ' 能量' + mini +
+    '\n<span class="k">完成委托</span>\n' + (done.join('、') || '无') +
     '\n<span class="k">营火休憩</span>\n' + (d.rests.length ? d.rests.map(esc).join('、') : '无') +
+    (d.loot ? '\n<span class="k">战利品</span>\n' + esc(d.loot.name) + '（' + G.RARITY[d.loot.r].n + '）' : '') +
     (d.note ? '\n\n<span class="k">冒险手记</span>\n' + esc(d.note) : '');
 }
 
@@ -799,29 +1257,39 @@ function renderSetup() {
 function render() {
   renderToday();
   if (!$('tab-archive').classList.contains('hide')) renderArchive();
+  if (!$('tab-bag').classList.contains('hide')) renderBag();
 }
 
 // ---------- 战斗反馈 ----------
-function floatText(text, cls) {
-  var s = $('stage'), el = document.createElement('div');
+function floatText(text, cls, nearMon) {
+  var s = $('scene'), el = document.createElement('div');
   el.className = 'dmg ' + (cls || ''); el.textContent = text;
-  el.style.left = (50 + (Math.random() - .5) * 30) + '%'; el.style.top = (30 + Math.random() * 15) + '%';
+  el.style.left = (nearMon ? 72 : 22) + (Math.random() - .5) * 14 + '%'; el.style.top = (34 + Math.random() * 12) + '%';
   s.appendChild(el); setTimeout(function () { el.remove(); }, 1150);
 }
 function slashFx() {
   if (REDUCED) return;
-  var s = $('stage');
-  [-25, 20].forEach(function (r, i) { setTimeout(function () { var el = document.createElement('div'); el.className = 'slash'; el.style.setProperty('--r', r + 'deg'); s.appendChild(el); setTimeout(function () { el.remove(); }, 400); }, i * 70); });
+  var s = $('scene');
+  [-25, 20].forEach(function (r, i) { setTimeout(function () { var el = document.createElement('div'); el.className = 'slash'; el.style.left = '74%'; el.style.top = '58%'; el.style.setProperty('--r', r + 'deg'); s.appendChild(el); setTimeout(function () { el.remove(); }, 400); }, i * 70); });
 }
 function showLevelUp(lv) {
   var r = rankOf(lv), prev = rankOf(lv - 1);
-  $('lvRankLetter').textContent = r.l; paintRank($('lvRank'), $('lvRankWrap'), r);
+  $('lvHero').innerHTML = heroHTML();
   $('lvText').textContent = 'Lv.' + lv + ' · ' + r.t + (r !== prev ? '（晋升 ' + r.l + ' 级！）' : '');
   $('lvQuote').textContent = pick(LV_QUOTES);
   $('lvup').classList.remove('hide');
   sfx('lvup'); buzz([60, 40, 60, 40, 200]); confetti(); flash();
 }
 $('lvClose').addEventListener('click', function () { $('lvup').classList.add('hide'); sfx('click'); });
+
+function onKill() {
+  setTimeout(function () {
+    sfx('win'); buzz([80, 60, 80, 60, 300]); confetti(); flash();
+    restart($('scHero'), 'cheer');
+    var d = day(today());
+    setLog('🏆 ' + LINES.win[d.energy] + ' 宝箱掉落了！');
+  }, 700);
+}
 
 function attack(btn, kind) {
   var d = day(today()), e = d.energy ? ENERGY[d.energy] : null;
@@ -832,59 +1300,73 @@ function attack(btn, kind) {
   var after = { left: e ? Math.max(0, e.hp - dayXp(d)) : null, lv: levelInfo(totalXp()).lv };
   var bo = center(btn); burst(bo.x, bo.y, { n: 14, speed: 4, size: 4, up: true });
   sfx('click');
-  var target = e && before.left > 0 ? $('monster') : null;
+  var target = e && before.left > 0 ? $('scMon') : null;
+  var crit = kind === 'full' || Math.random() * 100 < heroStats().crit;
   function land() {
     renderQuests(); renderPlayer();
     if (target) {
-      var m = $('monster'); m.classList.remove('hit', 'enter'); void m.offsetWidth; m.classList.add('hit');
-      var mc = center(m);
-      slashFx();
-      if (kind === 'full') { sfx('crit'); buzz([30, 30, 80]); shake(true); burst(mc.x, mc.y, { n: 40, speed: 9, size: 6 }); floatText('-' + gain, 'crit'); }
-      else { sfx('hit'); buzz(30); shake(false); burst(mc.x, mc.y, { n: 22, speed: 6, colors: ['#fff', '#ffb3bb', '#e0384b'] }); floatText('-' + gain); }
-      renderBoss(after.left === 0 ? 'kill' : null);
-      if (after.left === 0) {
-        setTimeout(function () { sfx('win'); buzz([80, 60, 80, 60, 300]); confetti(); flash(); setLog('🎁 宝箱掉落！讨伐数 +1'); }, 700);
-      } else setLog(pick(LINES[kind]) + '（还剩 ' + after.left + ' HP）');
+      restart($('scHero'), 'atk');
+      setTimeout(function () {
+        var m = $('scMon'); restart(m, 'hit');
+        var mc = center(m);
+        slashFx();
+        if (crit) { sfx('crit'); buzz([30, 30, 80]); shake(true); burst(mc.x, mc.y, { n: 40, speed: 9, size: 6 }); floatText('-' + gain * HP_MUL, 'crit', true); }
+        else { sfx('hit'); buzz(30); shake(false); burst(mc.x, mc.y, { n: 22, speed: 6, colors: ['#fff', '#ffb3bb', '#e0384b'] }); floatText('-' + gain * HP_MUL, '', true); }
+        renderBattle(after.left === 0 ? 'kill' : null);
+        if (after.left === 0) onKill();
+        else setLog(pick(LINES[kind]) + '（还剩 ' + after.left * HP_MUL + ' HP）');
+      }, REDUCED ? 0 : 180);
     } else {
-      renderBoss();
+      renderBattle();
+      restart($('scHero'), 'cheer');
       sfx(kind === 'full' ? 'crit' : 'hit'); buzz(25);
       floatText('+' + gain, kind === 'full' ? 'crit' : 'heal');
       setLog(e ? pick(LINES.over) : '还没选今日状态，不过能量已经记上了！');
     }
-    if (after.lv > before.lv) setTimeout(function () { showLevelUp(after.lv); }, after.left === 0 && target ? 1900 : 600);
+    if (after.lv > before.lv) setTimeout(function () { showLevelUp(after.lv); }, after.left === 0 && target ? 2000 : 700);
   }
   if (target) { sfx('slash'); projectile(btn, target, kind === 'full' ? '#ffcf5a' : '#ff8ba0', land); } else land();
 }
 
 // ---------- 交互 ----------
-document.querySelector('.tabs').addEventListener('click', function (ev) {
-  var b = ev.target.closest('button'); if (!b) return;
-  sfx('click');
-  document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-  ['today', 'archive', 'setup', 'sync'].forEach(function (t) { $('tab-' + t).classList.toggle('hide', t !== b.dataset.tab); });
-  if (b.dataset.tab === 'archive') renderArchive();
-  if (b.dataset.tab === 'setup') { draft = null; renderSetup(); }
-  if (b.dataset.tab === 'sync') renderSync();
-});
-$('lockBtn').addEventListener('click', function () { document.querySelector('[data-tab="sync"]').click(); });
+function switchTab(tab) {
+  document.querySelectorAll('#dock button').forEach(function (x) { x.classList.toggle('on', x.dataset.tab === tab); });
+  ['today', 'bag', 'archive', 'setup', 'sync'].forEach(function (t) { $('tab-' + t).classList.toggle('hide', t !== tab); });
+  if (tab === 'archive') renderArchive();
+  if (tab === 'bag') renderBag();
+  if (tab === 'setup') { draft = null; renderSetup(); }
+  if (tab === 'sync') renderSync();
+  window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+}
+$('dock').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; sfx('click'); switchTab(b.dataset.tab); });
+$('avatar').addEventListener('click', function () { sfx('click'); switchTab('bag'); });
+$('lockBtn').addEventListener('click', function () { switchTab('sync'); });
 $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
 $('soundBtn').addEventListener('click', function () {
   soundOn = !soundOn; lsSet(LS_SOUND, soundOn ? 'on' : 'off'); $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
   if (soundOn) sfx('heal'); toast(soundOn ? '音效已开启' : '音效已关闭');
 });
 
-$('energy').addEventListener('click', function (ev) {
+$('stances').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
-  var d = day(today()), was = d.energy;
-  d.energy = d.energy === b.dataset.e ? null : b.dataset.e;
-  touch(today());
-  if (d.energy) {
-    var e = ENERGY[d.energy], left = Math.max(0, e.hp - dayXp(d));
-    sfx('summon'); buzz(40);
-    var c = center(b); burst(c.x, c.y, { n: 18, speed: 5, colors: [e.aura, '#fff'] });
-    renderToday(left ? 'enter' : null);
-    setLog(left ? (was ? '怪物换了模样！' : '召唤阵亮起…') + e.name + '出现了！' : '今天的怪物已经被你打倒了。');
-  } else { sfx('undo'); renderToday(); setLog(pick(LINES.greet)); }
+  var d = day(today()), was = d.energy, k = b.dataset.e;
+  chooserOpen = false;
+  if (was === k) { renderBattle(); return; }
+  d.energy = k; touch(today());
+  var e = ENERGY[k], left = Math.max(0, e.hp - dayXp(d));
+  sfx('summon'); buzz(40);
+  var c = center(b); burst(c.x, c.y, { n: 18, speed: 5, colors: [e.aura, '#fff'] });
+  if (!left && !killed({ energy: was, done: d.done, rests: d.rests })) { battleState = 'alive'; renderToday('kill'); onKill(); return; }
+  battleState = left ? battleState : 'dead';
+  renderToday(left ? 'enter' : 'refresh');
+  var mon = monOf(today(), d);
+  setLog(left ? (was ? '怪物换了模样！' : '传送阵亮起…') + mon.name + '出现了！' : '今天的怪物已经被你打倒了。');
+});
+$('stanceChip').addEventListener('click', function () { chooserOpen = true; sfx('click'); renderBattle(); });
+$('chooserX').addEventListener('click', function () { chooserOpen = false; sfx('click'); renderBattle(); });
+$('scChest').addEventListener('click', function () {
+  var d = day(today());
+  if (d.loot) { sfx('click'); showItem(d.loot); } else openChest(today());
 });
 $('quests').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b || b.disabled) return;
@@ -905,12 +1387,11 @@ $('rests').addEventListener('click', function (ev) {
   d.rests.push(r); touch(today());
   var c = center(b); burst(c.x, c.y, { n: 20, speed: 4, up: true, g: -.02, colors: ['#46d99a', '#b7ffd9', '#fff', '#ffcf5a'] });
   sfx('heal'); buzz(20);
-  var leftAfter = e ? Math.max(0, e.hp - dayXp(d)) : null;
-  renderToday(e && leftBefore > 0 && leftAfter === 0 ? 'kill' : null);
-  if (e && leftBefore > 0 && leftAfter === 0) { setTimeout(function () { sfx('win'); confetti(); flash(); setLog('🎁 宝箱掉落！讨伐数 +1'); }, 700); }
-  else setLog(pick(LINES.rest));
+  var leftAfter = e ? Math.max(0, e.hp - dayXp(d)) : null, kill = e && leftBefore > 0 && leftAfter === 0;
+  renderToday(kill ? 'kill' : null);
+  if (kill) onKill(); else setLog(pick(LINES.rest));
   floatText('+' + XP_REST, 'heal');
-  if (levelInfo(totalXp()).lv > lvBefore) setTimeout(function () { showLevelUp(levelInfo(totalXp()).lv); }, 800);
+  if (levelInfo(totalXp()).lv > lvBefore) setTimeout(function () { showLevelUp(levelInfo(totalXp()).lv); }, 900);
 });
 $('saveNote').addEventListener('click', function () {
   var k = today(), d = day(k); d.note = $('note').value.trim(); touch(k);
@@ -918,6 +1399,20 @@ $('saveNote').addEventListener('click', function () {
   var c = center($('saveNote')); burst(c.x, c.y, { n: 16, speed: 4, colors: ['#ff6b6b', '#a3172b', '#ffe08f'] });
   if (token) { pushJournal(k); $('noteState').textContent = '信鸽出发中…'; }
   else { $('noteState').textContent = '已封存在本机（解锁后会同步到 GitHub）'; toast('手记已封蜡保存 ✦'); }
+});
+
+// 行囊交互
+$('tab-bag').addEventListener('click', function (ev) {
+  var t = ev.target;
+  var it = t.closest('[data-item]'); if (it) { sfx('click'); showItem(itemById(it.dataset.item)); renderBag(); return; }
+  var sl = t.closest('[data-slot]'); if (sl) { var cur = eqItems()[sl.dataset.slot]; sfx('click'); if (cur) showItem(cur); else { bagFilter = sl.dataset.slot; renderBag(); toast('选一件' + G.SLOTS[bagFilter].n + '装备上吧'); } return; }
+  var f = t.closest('[data-f]'); if (f && f.closest('#filters')) { bagFilter = f.dataset.f; sfx('click'); renderBag(); return; }
+  var h = t.closest('[data-hair]'); if (h) { hero().hair = h.dataset.hair; hero().t = Date.now(); persist(); sfx('equip'); renderPlayer(); renderBag(); return; }
+  if (t.closest('#pending')) { var p = pendingChests(); if (p.length) openChest(p[p.length - 1]); }
+});
+$('dayDetail').addEventListener('click', function (ev) {
+  var it = ev.target.closest('[data-item]'); if (it) { showItem(itemById(it.dataset.item)); return; }
+  var o = ev.target.closest('[data-open]'); if (o) openChest(o.dataset.open);
 });
 
 $('cal').addEventListener('click', function (ev) {
@@ -938,7 +1433,8 @@ $('saveQuests').addEventListener('click', function () {
   data.quests = draft.filter(function (q) { return q.name.trim(); }).map(function (q) {
     return { id: q.id, icon: q.icon.trim() || '⭐', name: q.name.trim(), full: q.full.trim() || '全力完成', mini: q.mini.trim() || '做一点点' };
   });
-  data.questsT = Date.now(); persist(); draft = null; renderSetup(); renderToday(); sfx('save'); toast('委托板已更新 📌');
+  data.questsT = Date.now(); persist(); draft = null; renderSetup(); renderToday(); sfx('save');
+  toast(token ? '委托板已更新，正在同步 📌' : '委托板已更新 📌（解锁后会同步）');
 });
 
 $('exportBtn').addEventListener('click', function () {
@@ -951,7 +1447,7 @@ $('importFile').addEventListener('change', function (ev) {
   var f = ev.target.files[0]; if (!f) return;
   f.text().then(function (txt) {
     var d = JSON.parse(txt); if (!d || !d.days) throw new Error('bad');
-    data = merge(data, d); persist(); render(); toast('已导入并合并');
+    data = merge(data, d); persist(); heroKey = ''; battleState = ''; render(); toast('已导入并合并');
   }).catch(function () { toast('文件格式不对'); });
   ev.target.value = '';
 });
@@ -984,7 +1480,6 @@ $('encrypt').addEventListener('click', function () {
   if (p1 !== p2) return toast('两次密码不一样');
   if (!window.crypto || !crypto.subtle) return toast('需要在 https 或 localhost 下使用');
   var btn = $('encrypt'); btn.disabled = true; btn.textContent = '检查中…';
-  // 先确认 token 能访问这个仓库
   fetch('https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo), {
     headers: { 'Authorization': 'Bearer ' + tk, 'Accept': 'application/vnd.github+json' }
   }).then(function (r) {
@@ -1048,7 +1543,7 @@ function syncData(retry) {
     var merged = remote ? merge(data, remote) : data;
     var before = JSON.stringify(data);
     data = merged; lsSet(LS_DATA, JSON.stringify(data));
-    if (JSON.stringify(data) !== before) render();
+    if (JSON.stringify(data) !== before) { heroKey = ''; battleState = ''; render(); }
     var out = JSON.stringify(data, null, 1);
     if (f && JSON.stringify(remote, null, 1) === out) { dataSha = f.sha; return; }
     return putFile('data.json', out, f && f.sha, 'energy: ' + today() + ' 打卡').then(function (r) { dataSha = r.content.sha; });
@@ -1068,13 +1563,15 @@ function runSync() {
 function scheduleSync() { if (!token) return; clearTimeout(syncTimer); setSync('待同步…'); syncTimer = setTimeout(runSync, 2500); }
 
 function journalText(k) {
-  var d = day(k), e = d.energy ? ENERGY[d.energy] : null;
+  var d = day(k), e = d.energy ? ENERGY[d.energy] : null, mon = monOf(k, d);
   var done = data.quests.filter(function (q) { return d.done[q.id]; }).map(function (q) { return q.icon + ' ' + q.name + '（' + (d.done[q.id] === 'full' ? '全力出击' : '小试身手') + '）'; });
   return '# ' + k + ' · 冒险手记\n\n' +
+    '- 地区：' + G.BIOMES[G.biomeOf(k)].n + '\n' +
     '- 状态：' + (e ? e.icon + ' ' + e.label : '未选择') + '\n' +
-    '- 获得能量：' + dayXp(d) + (e ? (dayXp(d) >= e.hp ? '（🏆 讨伐' + e.name + '）' : '（' + e.name + '还剩 ' + (e.hp - dayXp(d)) + ' HP）') : '') + '\n' +
+    '- 获得能量：' + dayXp(d) + (e ? (dayXp(d) >= e.hp ? '（🏆 讨伐' + mon.name + '）' : '（' + mon.name + '还剩 ' + (e.hp - dayXp(d)) * HP_MUL + ' HP）') : '') + '\n' +
     '- 完成委托：' + (done.join('、') || '无') + '\n' +
-    '- 营火休憩：' + (d.rests.join('、') || '无') + '\n\n' +
+    '- 营火休憩：' + (d.rests.join('、') || '无') + '\n' +
+    (d.loot ? '- 战利品：' + d.loot.name + '（' + G.RARITY[d.loot.r].n + '）\n' : '') + '\n' +
     '## 手记\n\n' + (d.note || '（没写）') + '\n';
 }
 function pushJournal(k) {
@@ -1118,16 +1615,27 @@ $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('unl
 $('syncNow').addEventListener('click', runSync);
 $('lockNow').addEventListener('click', function () { forget(); toast('已锁定'); });
 
-// 换到新的一天时自动刷新
+// 换到新的一天 / 新的时段时自动刷新
 var shownDay = today();
 document.addEventListener('visibilitychange', function () {
   if (document.visibilityState !== 'visible') return;
-  if (today() !== shownDay) { shownDay = today(); bossState = null; render(); setLog(pick(LINES.greet)); }
+  if (today() !== shownDay) { shownDay = today(); battleState = ''; monKey = ''; render(); setLog(pick(LINES.greet)); }
+  else renderScene();
   if (token) runSync();
 });
+setInterval(function () { if (document.visibilityState === 'visible') renderScene(); }, 5 * 60 * 1000);
 
+// ---------- 启动 ----------
+$('backdrop').innerHTML = G.backdropSVG();
+$('campScene').innerHTML = campSVG();
+hero();
 render();
-setLog(day(today()).energy ? (bossState === 'dead' ? pick(LINES.over) : ENERGY[day(today()).energy].name + '还在等着你。') : pick(LINES.greet));
+(function () {
+  var d = day(today()), mon = monOf(today(), d);
+  setLog(d.energy ? (killed(d) ? (d.loot ? pick(LINES.over) : '宝箱还没开呢，点它看看！') : mon.name + '还在等着你。') : pick(LINES.greet));
+  var p = pendingChests().filter(function (k) { return k !== today(); });
+  if (p.length) setTimeout(function () { toast('🎁 过去的讨伐留下了 ' + p.length + ' 个宝箱，去行囊里开启吧'); }, 900);
+})();
 setSync(token ? '同步中…' : '本地');
 if (token) runSync();
 })();
