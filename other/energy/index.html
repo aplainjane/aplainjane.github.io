@@ -659,6 +659,8 @@ h3.h { margin: 0 0 8px; font: 800 1rem var(--serif); color: var(--gold); }
         <button class="btn ghost" id="exportBtn">导出 JSON</button>
         <label class="btn ghost" style="cursor:pointer">导入 JSON<input type="file" id="importFile" accept=".json,application/json" class="hide"></label>
       </div>
+      <p class="muted" style="margin-top:18px">想从头开始？会清空打卡、装备和勇者（委托清单保留）。已解锁同步时也会清空仓库里的存档，其他设备下次同步时会自动跟着清空。手记 <code>journal/</code> 保留，仓库的 git 历史里也还找得回旧存档。</p>
+      <div class="row"><button class="btn ghost" id="resetBtn" style="color:#ff9aa6;box-shadow:inset 0 0 0 1px #ff9aa6">重新开始（清空存档）</button></div>
     </div>
   </section>
 </div>
@@ -879,7 +881,9 @@ function projectile(fromEl, toEl, color, cb) {
 function blank() { return { v: 1, quests: DEFAULT_QUESTS.slice(), questsT: 0, days: {}, hero: { eq: {}, hair: G.HAIRS[0], t: 0 } }; }
 var data = (function () { try { var d = JSON.parse(lsGet(LS_DATA)); if (d && d.days) return d; } catch (e) {} return blank(); })();
 function day(key) { return data.days[key] || (data.days[key] = { energy: null, done: {}, rests: [], note: '', t: 0 }); }
-function touch(key) { day(key).t = Date.now(); persist(); }
+function monthOf(k) { return k.slice(0, 7); }
+function markDirty(k) { if (!data.dirty) data.dirty = {}; data.dirty[monthOf(k)] = 1; } // 本机记录：哪些月份改过、要推上去
+function touch(key) { day(key).t = Date.now(); markDirty(key); persist(); }
 function persist() { lsSet(LS_DATA, JSON.stringify(data)); scheduleSync(); }
 function hero() { if (!data.hero) data.hero = { eq: {}, hair: G.HAIRS[0], t: 0 }; if (!data.hero.eq) data.hero.eq = {}; return data.hero; }
 
@@ -974,7 +978,39 @@ function rollLoot(k) {
 var seen = (function () { try { return JSON.parse(lsGet(LS_SEEN)) || {}; } catch (e) { return {}; } })();
 function markSeen(id) { if (!seen[id]) { seen[id] = 1; lsSet(LS_SEEN, JSON.stringify(seen)); } }
 
-// 按日期合并，两边都改过时以较新的为准；战利品不会因为合并丢失
+// 每个动作都记一个时间戳（d.ts）：'e' 状态、'n' 手记、'q:委托id'、'r:休憩名'
+function stamp(d, key) { if (!d.ts) d.ts = {}; d.ts[key] = Date.now(); }
+function copyField(dst, src, key) {
+  if (key === 'e') { dst.energy = src.energy; dst.mhp = src.mhp; dst.mrk = src.mrk; return; }
+  if (key === 'n') { dst.note = src.note; return; }
+  var id = key.slice(2);
+  if (key.indexOf('q:') === 0) {
+    ['done', 'dmg', 'mhit'].forEach(function (f) {
+      if (src[f] && src[f][id] != null) { if (!dst[f]) dst[f] = {}; dst[f][id] = src[f][id]; }
+      else if (dst[f]) delete dst[f][id];
+    });
+  } else if (key.indexOf('r:') === 0) {
+    var has = (src.rests || []).indexOf(id) >= 0, at = dst.rests.indexOf(id);
+    if (has && at < 0) dst.rests.push(id); if (!has && at >= 0) dst.rests.splice(at, 1);
+    if (src.rx && src.rx[id] != null) { if (!dst.rx) dst.rx = {}; dst.rx[id] = src.rx[id]; } else if (dst.rx) delete dst.rx[id];
+  }
+}
+// 同一天两台设备都动过：逐个动作比较时间戳，各取较新的，所以两边做的事都会保留，撤回也会生效
+function mergeDay(a, b) {
+  if (!a) return b; if (!b) return a;
+  var newer = (b.t || 0) > (a.t || 0) ? b : a, older = newer === a ? b : a;
+  var out = JSON.parse(JSON.stringify(newer));
+  if (!out.rests) out.rests = [];
+  if (a.ts && b.ts) {
+    out.ts = Object.assign({}, newer.ts);
+    for (var key in older.ts) if (older.ts[key] > (newer.ts[key] || 0)) { copyField(out, older, key); out.ts[key] = older.ts[key]; }
+  }
+  if (!out.loot && older.loot) out.loot = older.loot; // 战利品永远不会因为合并丢失
+  out.t = Math.max(a.t || 0, b.t || 0);
+  return out;
+}
+
+// 委托清单、勇者装备按整体较新的为准；打卡按「天 → 动作」合并
 function merge(local, remote) {
   var out = { v: 1, days: {} };
   var lq = local.questsT || 0, rq = remote.questsT || 0;
@@ -983,14 +1019,14 @@ function merge(local, remote) {
   out.hero = !lh ? rh : !rh ? lh : ((rh.t || 0) > (lh.t || 0) ? rh : lh);
   var keys = {}; var k;
   for (k in local.days) keys[k] = 1; for (k in remote.days) keys[k] = 1;
+  out.resetAt = Math.max(local.resetAt || 0, remote.resetAt || 0);
   for (k in keys) {
-    var a = local.days[k], b = remote.days[k];
-    var win = !a ? b : !b ? a : ((b.t || 0) > (a.t || 0) ? b : a);
-    var other = win === a ? b : a;
-    if (!win.loot && other && other.loot) win = Object.assign({}, win, { loot: other.loot });
-    out.days[k] = win;
+    var md = mergeDay(local.days[k], remote.days[k]);
+    if (out.resetAt && (md.t || 0) < out.resetAt) continue; // 重新开始之前的记录不再带回来
+    out.days[k] = md;
   }
   if (!out.hero) out.hero = { eq: {}, hair: G.HAIRS[0], t: 0 };
+  if (local.dirty) out.dirty = local.dirty;
   return out;
 }
 
@@ -1371,7 +1407,7 @@ function attack(btn, kind) {
   // 交锋：怪物还活着就会反击；你更快时，致命一击后它来不及出手
   var counter = null;
   if (e && before.left > 0 && (!mu.first || monLeft(d) > 0)) counter = monsterStrike(d, id);
-  touch(today());
+  stamp(d, 'q:' + id); touch(today());
   var after = { left: e ? monLeft(d) : null, lv: levelInfo(totalXp()).lv };
   var bo = center(btn); burst(bo.x, bo.y, { n: 14, speed: 4, size: 4, up: true });
   sfx('click');
@@ -1464,7 +1500,7 @@ $('stances').addEventListener('click', function (ev) {
   chooserOpen = false;
   if (was === k) { renderBattle(); return; }
   var wasKilled = killed(d);
-  d.energy = k; d.mhp = Math.round(ENERGY[k].hp * HP_MUL * RANK_HP[curRank()]); d.mrk = curRank(); touch(today());
+  d.energy = k; d.mhp = Math.round(ENERGY[k].hp * HP_MUL * RANK_HP[curRank()]); d.mrk = curRank(); stamp(d, 'e'); touch(today());
   var e = ENERGY[k], left = monLeft(d);
   sfx('summon'); buzz(40);
   var c = center(b); burst(c.x, c.y, { n: 18, speed: 5, colors: [e.aura, '#fff'] });
@@ -1485,7 +1521,7 @@ $('quests').addEventListener('click', function (ev) {
   var d = day(today()), id = b.dataset.q, k = b.dataset.k;
   if (d.done[id] === k) {
     var lvBefore = levelInfo(totalXp()).lv;
-    delete d.done[id]; if (d.dmg) delete d.dmg[id]; if (d.mhit) delete d.mhit[id]; touch(today()); sfx('undo'); renderToday(); setLog(pick(LINES.undo));
+    delete d.done[id]; if (d.dmg) delete d.dmg[id]; if (d.mhit) delete d.mhit[id]; stamp(d, 'q:' + id); touch(today()); sfx('undo'); renderToday(); setLog(pick(LINES.undo));
     if (levelInfo(totalXp()).lv < lvBefore) toast('等级回到了 Lv.' + levelInfo(totalXp()).lv);
     return;
   }
@@ -1494,13 +1530,13 @@ $('quests').addEventListener('click', function (ev) {
 $('rests').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
   var d = day(today()), r = b.dataset.r, i = d.rests.indexOf(r), lvBefore = levelInfo(totalXp()).lv;
-  if (i >= 0) { d.rests.splice(i, 1); if (d.rx) delete d.rx[r]; touch(today()); sfx('undo'); renderToday(); return; }
+  if (i >= 0) { d.rests.splice(i, 1); if (d.rx) delete d.rx[r]; stamp(d, 'r:' + r); touch(today()); sfx('undo'); renderToday(); return; }
   var e = d.energy ? ENERGY[d.energy] : null, leftBefore = e ? monLeft(d) : null;
   // 受伤时：回复 30% 生命；满血时：今日宝箱幸运 +1
   var mx = heroMaxHp(), cur = heroHp(d), healed = 0;
   if (!d.rx) d.rx = {};
   if (cur < mx) { healed = Math.min(mx - cur, Math.ceil(mx * .3)); d.rx[r] = healed; } else d.rx[r] = 'l';
-  d.rests.push(r); touch(today());
+  d.rests.push(r); stamp(d, 'r:' + r); touch(today());
   var c = center(b); burst(c.x, c.y, { n: 20, speed: 4, up: true, g: -.02, colors: ['#46d99a', '#b7ffd9', '#fff', '#ffcf5a'] });
   sfx('heal'); buzz(20);
   var leftAfter = e ? monLeft(d) : null, kill = e && leftBefore > 0 && leftAfter === 0;
@@ -1511,7 +1547,7 @@ $('rests').addEventListener('click', function (ev) {
   if (levelInfo(totalXp()).lv > lvBefore) setTimeout(function () { showLevelUp(levelInfo(totalXp()).lv); }, 900);
 });
 $('saveNote').addEventListener('click', function () {
-  var k = today(), d = day(k); d.note = $('note').value.trim(); touch(k);
+  var k = today(), d = day(k); d.note = $('note').value.trim(); stamp(d, 'n'); touch(k);
   sfx('save'); buzz(30);
   var c = center($('saveNote')); burst(c.x, c.y, { n: 16, speed: 4, colors: ['#ff6b6b', '#a3172b', '#ffe08f'] });
   if (token) { pushJournal(k); $('noteState').textContent = '信鸽出发中…'; }
@@ -1564,9 +1600,21 @@ $('importFile').addEventListener('change', function (ev) {
   var f = ev.target.files[0]; if (!f) return;
   f.text().then(function (txt) {
     var d = JSON.parse(txt); if (!d || !d.days) throw new Error('bad');
-    data = merge(data, d); persist(); heroKey = ''; battleState = ''; render(); toast('已导入并合并');
+    data = merge(data, d); Object.keys(data.days).forEach(markDirty); persist(); heroKey = ''; battleState = ''; render(); toast('已导入并合并');
   }).catch(function () { toast('文件格式不对'); });
   ev.target.value = '';
+});
+
+$('resetBtn').addEventListener('click', function () {
+  if (prompt('这会清空所有打卡、装备和勇者进度（委托清单保留）。\n确定的话，请输入「重新开始」') !== '重新开始') return;
+  var q = data.quests, qt = data.questsT;
+  data = blank(); data.quests = q; data.questsT = qt; data.resetAt = Date.now();
+  seen = {}; lsDel(LS_SEEN); lsSet(LS_DATA, JSON.stringify(data));
+  heroKey = ''; battleState = ''; monKey = ''; sceneKey = ''; selDay = null; chooserOpen = false;
+  render(); setLog(pick(LINES.greet)); sfx('summon');
+  if (token) { toast('存档已清空，正在清空仓库…'); runSync().then(function () { toast('新的冒险开始了 ✦'); }); }
+  else toast('本机存档已清空。下次解锁同步时会一并清空仓库');
+  switchTab('today');
 });
 
 // ---------- 加密凭证 ----------
@@ -1653,17 +1701,96 @@ function putFile(path, text, sha, msg) {
   return api(path, { method: 'PUT', body: body });
 }
 
-// 拉取 → 合并 → 推送（只有内容变了才推）
+// 仓库结构（v2）：
+//   meta.json          委托清单、勇者装备搭配、发色
+//   items.json         所有开出来的装备
+//   days/2026-12.json  每月一个，当月每天的打卡
+// 平时只同步「这个月 + 上个月 + 本机改过的月份」，文件永远不会太大。
+// 第一次在某个仓库同步时读全部月份；如果仓库里只有旧版 data.json，会先把它合并进来再拆分写入（data.json 保留不删）。
+var LS_FULL = 'energyQuest.full.';
+function delFile(path, sha) { return api(path, { method: 'DELETE', body: { message: 'energy: 重新开始', sha: sha, branch: CFG.branch || 'main' } }); }
+function wipeRemote() { // 删掉 days/*.json、items.json、旧版 data.json（journal/ 手记保留；git 历史里仍有旧版本）
+  return api('days').then(function (list) {
+    var files = (Array.isArray(list) ? list : []).filter(function (f) { return /\.json$/.test(f.name); }).map(function (f) { return { path: 'days/' + f.name, sha: f.sha }; });
+    return Promise.all(['items.json', 'data.json'].map(function (p) { return api(p).then(function (j) { return j && j.sha ? { path: p, sha: j.sha } : null; }); }))
+      .then(function (x) { return files.concat(x.filter(Boolean)); });
+  }).then(function (files) { return files.reduce(function (q, f) { return q.then(function () { return delFile(f.path, f.sha); }); }, Promise.resolve()); });
+}
+function stripDay(d) { var c = Object.assign({}, d); delete c.loot; return c; }
+function monthDays(m) {
+  var o = {};
+  Object.keys(data.days).sort().forEach(function (k) {
+    var d = data.days[k];
+    if (monthOf(k) === m && (d.t || d.energy || d.note || dayXp(d))) o[k] = stripDay(d);
+  });
+  return o;
+}
 function syncData(retry) {
-  return getFile('data.json').then(function (f) {
-    var remote = f ? JSON.parse(f.text) : null;
-    var merged = remote ? merge(data, remote) : data;
+  var fullKey = LS_FULL + CFG.owner + '/' + CFG.repo, full = !lsGet(fullKey);
+  var cur = monthOf(today()), months = {}, dirtyAtStart = Object.keys(data.dirty || {}), changed = false;
+  months[cur] = 1; months[monthOf(addDays(cur + '-01', -1))] = 1;
+  dirtyAtStart.forEach(function (m) { months[m] = 1; });
+  function absorb(remote) {
     var before = JSON.stringify(data);
-    data = merged; lsSet(LS_DATA, JSON.stringify(data));
-    if (JSON.stringify(data) !== before) { heroKey = ''; battleState = ''; render(); }
-    var out = JSON.stringify(data, null, 1);
-    if (f && JSON.stringify(remote, null, 1) === out) { dataSha = f.sha; return; }
-    return putFile('data.json', out, f && f.sha, 'energy: ' + today() + ' 打卡').then(function (r) { dataSha = r.content.sha; });
+    data = merge(data, remote);
+    if (JSON.stringify(data) !== before) changed = true;
+  }
+  function syncMonth(m) {
+    var path = 'days/' + m + '.json';
+    return getFile(path).then(function (f) {
+      if (f) absorb({ days: JSON.parse(f.text).days || {} });
+      var days = monthDays(m);
+      if (!f && !Object.keys(days).length) return;
+      var out = JSON.stringify({ v: 2, month: m, days: days }, null, 1);
+      if (f && f.text === out) return;
+      return putFile(path, out, f && f.sha, 'energy: ' + m + ' 打卡');
+    });
+  }
+  // 0) 重新开始：meta.json 里的 resetAt 比较新的一方说了算
+  var p = getFile('meta.json').then(function (f) {
+    var rr = f ? (JSON.parse(f.text).resetAt || 0) : 0, lr = data.resetAt || 0;
+    if (rr > lr) { // 别的设备重置过：清空本机，只留委托清单
+      var q = data.quests, qt = data.questsT;
+      data = blank(); data.quests = q; data.questsT = qt; data.resetAt = rr;
+      seen = {}; lsDel(LS_SEEN); changed = true; dirtyAtStart = []; months = {}; months[cur] = 1;
+    } else if (lr > rr) return wipeRemote().then(function () { full = false; }); // 本机重置过：清空仓库
+  });
+  if (full) {
+    p = p.then(function () { return api('days'); }).then(function (list) {
+      (Array.isArray(list) ? list : []).forEach(function (f) { var mm = /^(\d{4}-\d{2})\.json$/.exec(f.name); if (mm) months[mm[1]] = 1; });
+      return getFile('meta.json');
+    }).then(function (meta) {
+      if (meta) return;
+      return getFile('data.json').then(function (f) { if (f) absorb(JSON.parse(f.text)); }); // 旧版迁移
+    }).then(function () { Object.keys(data.days).forEach(function (k) { months[monthOf(k)] = 1; }); });
+  }
+  // 1) 每月打卡
+  p = p.then(function () { return Object.keys(months).sort().reduce(function (q, m) { return q.then(function () { return syncMonth(m); }); }, Promise.resolve()); });
+  // 2) 委托清单 + 勇者
+  p = p.then(function () { return getFile('meta.json'); }).then(function (f) {
+    if (f) { var r = JSON.parse(f.text); absorb({ days: {}, quests: r.quests, questsT: r.questsT || 0, hero: r.hero }); }
+    var out = JSON.stringify({ v: 2, resetAt: data.resetAt || 0, quests: data.quests, questsT: data.questsT || 0, hero: hero() }, null, 1);
+    if (f && f.text === out) return;
+    return putFile('meta.json', out, f && f.sha, 'energy: 委托与装备');
+  });
+  // 3) 战利品（只增不减）
+  p = p.then(function () { return getFile('items.json'); }).then(function (f) {
+    var r = f ? JSON.parse(f.text).items || {} : {};
+    for (var k in r) {
+      var d = data.days[k] || (data.days[k] = { energy: null, done: {}, rests: [], note: '', t: 0 });
+      if (!d.loot) { d.loot = r[k]; changed = true; }
+    }
+    var items = {};
+    Object.keys(data.days).sort().forEach(function (k) { if (data.days[k].loot) items[k] = data.days[k].loot; });
+    var out = JSON.stringify({ v: 2, items: items }, null, 1);
+    if (f && f.text === out) return;
+    return putFile('items.json', out, f && f.sha, 'energy: 战利品');
+  });
+  return p.then(function () {
+    lsSet(fullKey, '1');
+    if (data.dirty) dirtyAtStart.forEach(function (m) { delete data.dirty[m]; });
+    lsSet(LS_DATA, JSON.stringify(data));
+    if (changed) { heroKey = ''; battleState = ''; render(); }
   }).catch(function (e) {
     if ((e.status === 409 || e.status === 422) && !retry) return syncData(true);
     throw e;
