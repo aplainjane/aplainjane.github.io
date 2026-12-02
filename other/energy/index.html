@@ -231,25 +231,35 @@ ol { padding-left: 20px; margin: 6px 0; } ol li { margin: 4px 0; }
           <button class="btn ghost" id="lockNow">锁定并清除本机记住的凭证</button>
         </div>
       </div>
+      <div class="row hide" id="ownRepoRow">
+        <button class="btn ghost" id="useSite">不用自己的仓库了，改回默认</button>
+      </div>
     </div>
 
     <div class="card">
-      <h2>首次设置：生成加密凭证</h2>
+      <h2>用你自己的 GitHub 仓库同步</h2>
+      <p class="muted" style="margin-top:0">任何人都可以用：数据会存进<b>你自己的</b>私人仓库，手机和电脑都能看到。设置只保存在这个浏览器里（token 会用你的密码加密），换一台设备需要再设置一次。</p>
       <ol class="muted">
-        <li>在 GitHub 新建一个<b>私人</b>仓库，名字和 <code>config.js</code> 里的 repo 一致（现在是 <code>energy_home</code>），勾选 “Add a README” 让它有初始提交。</li>
-        <li>打开 GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token：Repository access 只选这个仓库，Permissions 里把 <b>Contents</b> 设为 <b>Read and write</b>。</li>
-        <li>把 token 和你想用的密码填在下面，点「加密」。token 只在你的浏览器里加密，不会发到任何地方。</li>
-        <li>把生成的内容粘贴到博客的 <code>source/other/energy/config.js</code> 里 <code>vault:</code> 后面（替换 <code>null</code>），然后重新部署博客。</li>
+        <li>在 GitHub 新建一个<b>私人</b>仓库（例如 <code>energy-log</code>），勾选 “Add a README”。</li>
+        <li>打开 <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained token 创建页</a>：Repository access 只选这个仓库，Permissions → Repository permissions → <b>Contents</b> 设为 <b>Read and write</b>，然后生成并复制。</li>
+        <li>填在下面。token 只在你的浏览器里加密，只会发给 GitHub。</li>
       </ol>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div><label class="f" for="ownerIn">GitHub 用户名</label><input id="ownerIn" autocomplete="off" placeholder="your-name"></div>
+        <div><label class="f" for="repoIn">仓库名</label><input id="repoIn" autocomplete="off" placeholder="energy-log"></div>
+      </div>
       <label class="f" for="tk">GitHub token</label>
       <input type="password" id="tk" autocomplete="off">
-      <label class="f" for="pw1">设置密码（建议 12 位以上）</label>
+      <label class="f" for="pw1">设置密码（至少 8 位，建议 12 位以上）</label>
       <input type="password" id="pw1" autocomplete="new-password">
       <label class="f" for="pw2">再输入一次</label>
       <input type="password" id="pw2" autocomplete="new-password">
-      <div class="row"><button class="btn" id="encrypt">加密</button></div>
+      <div class="row">
+        <label class="muted"><input type="checkbox" id="remember2" style="width:auto"> 在这台设备上记住</label>
+      </div>
+      <div class="row"><button class="btn" id="encrypt">保存并开始同步</button></div>
       <div id="vaultOut" class="hide">
-        <label class="f">复制下面整段，替换 config.js 里的 <code>null</code>：</label>
+        <label class="f">站长专用：把下面这段贴到博客 <code>config.js</code> 的 <code>vault:</code>，所有设备输入密码就能用，不用逐台设置。</label>
         <textarea id="vaultText" class="mono" readonly></textarea>
         <div class="row"><button class="btn ghost" id="copyVault">复制</button></div>
       </div>
@@ -288,8 +298,11 @@ var DEFAULT_QUESTS = [
   { id: 'draw',   icon: '🎨', name: '绘画',     full: '完成一幅作品', mini: '速写 5 分钟' },
   { id: 'game',   icon: '🕹️', name: '独立游戏', full: '开发 1 小时',  mini: '记下一个点子' }
 ];
-var LS_DATA = 'energyQuest.data.v1', LS_TOKEN = 'energyQuest.token';
-var CFG = window.ENERGY_CONFIG || {};
+var LS_DATA = 'energyQuest.data.v1', LS_TOKEN = 'energyQuest.token', LS_REPO = 'energyQuest.repo';
+var SITE = window.ENERGY_CONFIG || {};
+// 访客自己设置的仓库优先，否则用站点 config.js 里的
+var CFG = (function () { try { var r = JSON.parse(lsGet(LS_REPO)); if (r && r.owner && r.repo && r.vault) return r; } catch (e) {} return SITE; })();
+function ownRepo() { return CFG !== SITE; }
 
 // ---------- 工具 ----------
 function $(id) { return document.getElementById(id); }
@@ -546,17 +559,38 @@ function decryptVault(vault, pw) {
 }
 
 $('encrypt').addEventListener('click', function () {
+  var owner = $('ownerIn').value.trim(), repo = $('repoIn').value.trim().replace(/\.git$/, '');
   var tk = $('tk').value.trim(), p1 = $('pw1').value, p2 = $('pw2').value;
+  if (!/^[\w.-]+$/.test(owner) || !/^[\w.-]+$/.test(repo)) return toast('先填 GitHub 用户名和仓库名');
   if (!tk) return toast('先填 token');
   if (p1.length < 8) return toast('密码至少 8 位，建议 12 位以上');
   if (p1 !== p2) return toast('两次密码不一样');
   if (!window.crypto || !crypto.subtle) return toast('需要在 https 或 localhost 下使用');
-  encryptToken(tk, p1).then(function (v) {
-    $('vaultText').value = JSON.stringify(v);
-    $('vaultOut').classList.remove('hide');
-    $('tk').value = ''; $('pw1').value = ''; $('pw2').value = '';
-    toast('已加密，复制到 config.js');
-  });
+  var btn = $('encrypt'); btn.disabled = true; btn.textContent = '检查中…';
+  // 先确认 token 能访问这个仓库
+  fetch('https://api.github.com/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo), {
+    headers: { 'Authorization': 'Bearer ' + tk, 'Accept': 'application/vnd.github+json' }
+  }).then(function (r) {
+    if (r.status === 401) throw new Error('token 无效或已过期');
+    if (!r.ok) throw new Error('找不到这个仓库，或 token 没有它的权限');
+    return r.json();
+  }).then(function (info) {
+    return encryptToken(tk, p1).then(function (v) {
+      forget();
+      CFG = { owner: owner, repo: repo, branch: info.default_branch || 'main', vault: v };
+      lsSet(LS_REPO, JSON.stringify(CFG));
+      token = tk;
+      if ($('remember2').checked) lsSet(LS_TOKEN, tk); else ssSet(LS_TOKEN, tk);
+      $('vaultText').value = JSON.stringify(v);
+      $('vaultOut').classList.remove('hide');
+      $('tk').value = ''; $('pw1').value = ''; $('pw2').value = '';
+      renderSync(); toast(info.private ? '设置成功，开始同步' : '设置成功。注意：这个仓库是公开的！');
+      return runSync();
+    });
+  }).catch(function (e) { toast(e.message); }).then(function () { btn.disabled = false; btn.textContent = '保存并开始同步'; });
+});
+$('useSite').addEventListener('click', function () {
+  forget(); lsDel(LS_REPO); CFG = SITE; renderSync(); toast('已改回默认');
 });
 $('copyVault').addEventListener('click', function () {
   var t = $('vaultText'); t.select();
@@ -647,8 +681,11 @@ function renderSync() {
   var hasVault = !!CFG.vault;
   $('unlockForm').classList.toggle('hide', !!token || !hasVault);
   $('lockedOut').classList.toggle('hide', !token);
+  $('ownRepoRow').classList.toggle('hide', !ownRepo());
   $('repoName').textContent = CFG.owner + '/' + CFG.repo;
-  $('unlockHint').textContent = token ? '' : hasVault ? '输入你设定的密码，数据会同步到私人仓库 ' + CFG.owner + '/' + CFG.repo + '。' : '还没设置加密凭证。先完成下面的「首次设置」，现在数据只存在这个浏览器里。';
+  $('unlockHint').textContent = token ? '' : hasVault ?
+    '输入密码，数据会同步到 ' + CFG.owner + '/' + CFG.repo + '。不是你的仓库？用下面的表单设置你自己的。' :
+    '现在是本地模式，数据只存在这个浏览器里。想跨设备同步，用下面的表单连接你自己的仓库。';
 }
 $('unlock').addEventListener('click', function () {
   var pw = $('pw').value; if (!pw) return;
