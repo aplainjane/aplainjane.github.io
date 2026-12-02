@@ -136,6 +136,16 @@ input:focus, textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px r
 .hpbar .front { position: absolute; inset: 0 auto 0 0; background: linear-gradient(180deg, #ff8a95, var(--blood) 60%, #9b1730); transition: width .25s ease-out; }
 .hpbar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 14px, rgba(0, 0, 0, .25) 14px 16px); }
 
+.hplate { margin-top: 6px; width: 170px; max-width: 46vw; padding: 4px 8px 3px; border-radius: 10px; background: rgba(20, 12, 38, .72); box-shadow: inset 0 0 0 1px rgba(120, 255, 180, .3); }
+.hplate small { display: block; font-size: .62rem; color: #c9ffe0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hpbar.hero { height: 8px; margin-top: 0; }
+.hpbar.hero .front { background: linear-gradient(180deg, #8affc0, #2fbf7a 60%, #137a4a); }
+.sc-hero.hurt { animation: heroHurt .45s; }
+@keyframes heroHurt { 0% { filter: brightness(2.5) saturate(0) sepia(1) hue-rotate(-50deg); } 30% { transform: translateX(-8%) rotate(-5deg); } 100% { transform: none; } }
+.sc-hero.down svg { filter: grayscale(.75) brightness(.75); transform: rotate(-8deg) translateY(5%); transition: filter .5s, transform .5s; }
+.sc-mon.strike { animation: strike .55s cubic-bezier(.4, 0, .3, 1); }
+@keyframes strike { 0% { transform: none; } 30% { transform: translateX(8%) scale(1.05); } 55% { transform: translateX(-95%) scale(1.08); } 100% { transform: none; } }
+.dmg.ouch { color: #ffd0d6; -webkit-text-stroke: 1.5px #5a0a14; text-shadow: 0 3px 0 #5a0a14; font-size: 1.5rem; }
 .sc-hero { position: absolute; z-index: 3; left: 8%; bottom: 13.5%; width: 26%; transition: transform .3s; }
 .sc-hero svg, .sc-mon svg { width: 100%; height: auto; display: block; overflow: visible; }
 .sc-hero.atk { animation: lunge .5s cubic-bezier(.3, 1.4, .5, 1); }
@@ -501,6 +511,7 @@ h3.h { margin: 0 0 8px; font: 800 1rem var(--serif); color: var(--gold); }
         <div>
           <div class="region" id="region"></div>
           <button class="stance-chip hide" id="stanceChip"></button>
+          <div class="hplate hide" id="hplate"><div class="hpbar hero"><div class="front" id="hhpBar" style="width:100%"></div></div><small id="hhpText"></small></div>
         </div>
         <div class="mplate hide" id="mplate">
           <div class="mn" id="monName"></div>
@@ -527,7 +538,7 @@ h3.h { margin: 0 0 8px; font: 800 1rem var(--serif); color: var(--gold); }
       <h2 class="ribbon">营火休憩</h2>
       <div class="camp-scene" id="campScene"></div>
       <div class="camp-body">
-        <p class="sub-line" style="margin-top:0">真正的休息也算数，每项回复 +3</p>
+        <p class="sub-line" style="margin-top:0">受伤时每项回复 30% 生命；满血时改为今日宝箱幸运 +1（每项另得 +3 能量）</p>
         <div class="rests" id="rests"></div>
       </div>
     </div>
@@ -556,6 +567,7 @@ h3.h { margin: 0 0 8px; font: 800 1rem var(--serif); color: var(--gold); }
       <div class="arm-info">
         <div class="power"><small>战 力</small><span id="armPower">0</span></div>
         <div class="statgrid" id="statGrid"></div>
+        <p class="tip" id="matchup" style="font-size:.78rem"></p>
         <div class="hairs" id="hairs"></div>
       </div>
     </div>
@@ -891,7 +903,7 @@ function streak() {
 // 每一击伤害 = 能量 × 10 × 装备倍率（1 + 装备攻击/150）×（暴击时 1 + 暴伤）
 // 设计目标：S 级 + 顶级装备，强敌约需 100 能量（≈5 个全力出击），也就是一整天高强度
 var RANK_HP = [1, 1.25, 1.5, 1.8, 2.2, 2.7, 3.4];
-var TIER_LUCK = { low: 0, mid: 5, high: 12 };
+var TIER_LUCK = { low: 0, mid: 5, high: 12 }, REST_LUCK = 1;
 function rankIdx(lv) { var i = 0; RANKS.forEach(function (x, j) { if (lv >= x.min) i = j; }); return i; }
 function curRank() { return rankIdx(levelInfo(totalXp()).lv); }
 function monMaxHp(d) { return d && d.energy ? (d.mhp || ENERGY[d.energy].hp * HP_MUL) : 0; }
@@ -900,15 +912,40 @@ function dayDmg(d) {
   if (!d) return 0;
   var x = 0, m = d.dmg || {}, k;
   for (k in d.done) x += m[k] != null ? m[k] : (d.done[k] === 'full' ? XP_FULL : XP_MINI) * HP_MUL;
-  (d.rests || []).forEach(function (r) { x += m['r:' + r] != null ? m['r:' + r] : XP_REST * HP_MUL; });
+  // 营火休憩不再造成伤害（改成加当天的开箱幸运）；旧记录（没有 mhp 的日子）照旧计算
+  if (!d.mhp) (d.rests || []).forEach(function () { x += XP_REST * HP_MUL; });
   return x;
 }
 function monLeft(d) { return Math.max(0, monMaxHp(d) - dayDmg(d)); }
-function rollHit(energy) {
-  var st = heroStats(), crit = Math.random() * 100 < st.crit;
+function rollHit(energy, noCrit) {
+  var st = heroStats(), crit = !noCrit && Math.random() * 100 < st.crit;
   return { dmg: Math.round(energy * HP_MUL * gearMult(st) * (crit ? 1 + st.critd / 100 : 1)), crit: crit };
 }
-function recordHit(d, key, energy) { var h = rollHit(energy); if (!d.dmg) d.dmg = {}; d.dmg[key] = h.dmg; return h; }
+function recordHit(d, key, energy, noCrit) { var h = rollHit(energy, noCrit); if (!d.dmg) d.dmg = {}; d.dmg[key] = h.dmg; return h; }
+
+// ---- 怪物反击 / 勇者生命 ----
+// 每完成一项委托 = 一次交锋。速度快的先出手：你更快时，致命一击后怪物来不及反击，速度差还带来闪避。
+// 防御减伤 = def / (def + 60)。生命每天睡一觉回满。生命归零 = 力竭：委托照算，但不能暴击、当天宝箱幸运 -5。
+var TIER_IDX = { low: 0, mid: 1, high: 2 };
+function monStats(d) {
+  var lv = levelInfo(totalXp()).lv, rk = d.mrk || 0, t = TIER_IDX[d.energy] || 0;
+  return { atk: Math.round((80 + 20 * lv) * [.08, .12, .16][t] * (1 + rk * .08)), spd: 8 + rk * 2 + [0, 2, 5][t] };
+}
+function matchup(d) {
+  var st = heroStats(), ms = monStats(d);
+  return { first: st.spd >= ms.spd, dodge: Math.max(0, Math.min(25, (st.spd - ms.spd) * 1.5)), red: st.def / (st.def + 60), ms: ms, st: st };
+}
+function heroMaxHp() { return Math.round(heroStats().hp); }
+function sumVals(m, skip) { var x = 0; for (var k in (m || {})) if (m[k] !== skip) x += +m[k] || 0; return x; }
+function heroHp(d) { var mx = heroMaxHp(); return Math.max(0, Math.min(mx, mx - sumVals(d && d.mhit) + sumVals(d && d.rx, 'l'))); }
+function heroDown(d) { return !!(d && d.mhit) && heroHp(d) === 0; }
+function restLuck(d) { var n = 0; for (var k in ((d && d.rx) || {})) if (d.rx[k] === 'l') n++; return n; }
+function monsterStrike(d, key) {
+  var mu = matchup(d); if (!d.mhit) d.mhit = {};
+  if (Math.random() * 100 < mu.dodge) { d.mhit[key] = 0; return { dodge: true, dmg: 0 }; }
+  var dmg = Math.max(1, Math.round(mu.ms.atk * (1 - mu.red) * (.85 + Math.random() * .3)));
+  d.mhit[key] = dmg; return { dmg: dmg };
+}
 function killed(d) { return !!(d && d.energy && ENERGY[d.energy] && dayDmg(d) >= monMaxHp(d)); }
 function kills() { var n = 0; for (var k in data.days) if (killed(data.days[k])) n++; return n; }
 function activeDays() { var n = 0; for (var k in data.days) if (dayXp(data.days[k]) > 0) n++; return n; }
@@ -930,7 +967,7 @@ function heroStats() {
 function powerOf() { var eq = eqItems(), p = levelInfo(totalXp()).lv * 20; G.SLOT_KEYS.forEach(function (s) { p += G.itemPower(eq[s]); }); return p; }
 function rollLoot(k) {
   var d = data.days[k], mon = monOf(k, d), st = heroStats();
-  var n = allItems().length, bonus = (TIER_LUCK[d.energy] || 0) + (d.mrk || 0) * 2; // 越强的怪，掉落越好
+  var n = allItems().length, bonus = (TIER_LUCK[d.energy] || 0) + (d.mrk || 0) * 2 + restLuck(d) * REST_LUCK - (heroDown(d) ? 5 : 0); // 越强的怪掉落越好；满血休憩加一点幸运；力竭 -5
   // 纯随机：每次开箱都换一颗种子，开出来就存进当天记录、跟着同步，所以各设备看到的还是同一件
   return G.genItem(k, { id: k, salt: Math.random().toString(36).slice(2) + Date.now().toString(36), luck: st.luck + Math.min(10, streak()) + bonus, minR: (n + 1) % 10 === 0 ? 3 : 0, lv: levelInfo(totalXp()).lv, from: mon ? mon.name : '' });
 }
@@ -1017,6 +1054,7 @@ function renderBattle(anim) {
   $('chooserX').classList.toggle('hide', !e);
   if (showChooser) renderStances();
   $('stanceChip').classList.toggle('hide', !e);
+  if (!holdHeroPlate) renderHeroPlate();
   $('energyTip').textContent = e ? e.tip : '诚实地选就好。状态低不是失败，只是今天遇到的怪物比较小。';
   if (!e) {
     battleState = 'none'; monKey = '';
@@ -1125,6 +1163,12 @@ function renderBag() {
   $('statGrid').innerHTML = ['atk', 'hp', 'def', 'spd', 'crit', 'critd', 'luck'].map(function (k) {
     return '<div><span>' + G.STATS[k].n + '</span><b>' + G.statText(k, Math.round(st[k] * 10) / 10) + '</b></div>';
   }).join('') + '<div><span>伤害倍率</span><b>×' + gearMult(st).toFixed(2) + '</b></div>';
+  var td = day(today());
+  if (td.energy) {
+    var mu = matchup(td);
+    $('matchup').innerHTML = '今日对手「' + esc(monOf(today(), td).name) + '」攻 ' + mu.ms.atk + ' · 速 ' + mu.ms.spd +
+      '<br>你：' + (mu.first ? '⚡先手（致命一击不会被反击）' : '🐢后手（每次交锋它先出手）') + ' · 闪避 ' + Math.round(mu.dodge) + '% · 减伤 ' + Math.round(mu.red * 100) + '% · 生命 ' + heroHp(td) + '/' + heroMaxHp();
+  } else $('matchup').textContent = '选择今日状态后，这里会显示对手情报。';
   $('hairs').innerHTML = '<span class="muted">发色</span>' + G.HAIRS.map(function (c) { return '<button data-hair="' + c + '" class="' + (h.hair === c ? 'on' : '') + '" style="background:' + c + '" title="换发色"></button>'; }).join('');
   var pend = pendingChests();
   $('pending').classList.toggle('hide', !pend.length);
@@ -1321,8 +1365,12 @@ function attack(btn, kind) {
   var before = { left: e ? monLeft(d) : null, lv: levelInfo(totalXp()).lv };
   var id = btn.dataset.q;
   var gain = kind === 'full' ? XP_FULL : XP_MINI;
+  var wasDown = heroDown(d), mu = e ? matchup(d) : null;
   d.done[id] = kind;
-  var hit = recordHit(d, id, gain);
+  var hit = recordHit(d, id, gain, wasDown);
+  // 交锋：怪物还活着就会反击；你更快时，致命一击后它来不及出手
+  var counter = null;
+  if (e && before.left > 0 && (!mu.first || monLeft(d) > 0)) counter = monsterStrike(d, id);
   touch(today());
   var after = { left: e ? monLeft(d) : null, lv: levelInfo(totalXp()).lv };
   var bo = center(btn); burst(bo.x, bo.y, { n: 14, speed: 4, size: 4, up: true });
@@ -1332,9 +1380,23 @@ function attack(btn, kind) {
   function land() {
     renderQuests(); renderPlayer();
     if (target) {
+      var T = REDUCED ? 0 : 1;
+      if (counter) holdHeroPlate = true;
+      if (mu.first) { heroBlow(180 * T); if (counter) setTimeout(function () { strikeFx(counter); }, 850 * T); }
+      else { strikeFx(counter); heroBlow(650 * T); }
+    } else {
+      renderBattle();
+      restart($('scHero'), 'cheer');
+      sfx(kind === 'full' ? 'crit' : 'hit'); buzz(25);
+      floatText('+' + gain, kind === 'full' ? 'crit' : 'heal');
+      setLog(e ? pick(LINES.over) : '还没选今日状态，不过能量已经记上了！');
+    }
+    if (after.lv > before.lv) setTimeout(function () { showLevelUp(after.lv); }, after.left === 0 && target ? 2000 : 1200);
+  }
+  function heroBlow(delay) {
       restart($('scHero'), 'atk');
       setTimeout(function () {
-        var m = $('scMon'); restart(m, 'hit');
+        var m = $('scMon'); m.classList.remove('strike'); restart(m, 'hit');
         var mc = center(m);
         slashFx();
         if (heavy) { sfx('crit'); buzz([30, 30, 80]); shake(true); burst(mc.x, mc.y, { n: crit ? 50 : 34, speed: 9, size: 6 }); }
@@ -1343,17 +1405,38 @@ function attack(btn, kind) {
         renderBattle(after.left === 0 ? 'kill' : null);
         if (after.left === 0) onKill();
         else setLog((crit ? '✨ 暴击！' : '') + pick(LINES[kind]) + '（还剩 ' + after.left + ' HP）');
-      }, REDUCED ? 0 : 180);
-    } else {
-      renderBattle();
-      restart($('scHero'), 'cheer');
-      sfx(kind === 'full' ? 'crit' : 'hit'); buzz(25);
-      floatText('+' + gain, kind === 'full' ? 'crit' : 'heal');
-      setLog(e ? pick(LINES.over) : '还没选今日状态，不过能量已经记上了！');
-    }
-    if (after.lv > before.lv) setTimeout(function () { showLevelUp(after.lv); }, after.left === 0 && target ? 2000 : 700);
+      }, delay);
   }
   if (target) { sfx('slash'); projectile(btn, target, kind === 'full' ? '#ffcf5a' : '#ff8ba0', land); } else land();
+}
+
+// 勇者血条（场景左上角）
+function renderHeroPlate() {
+  var d = day(today()), on = !!d.energy;
+  $('hplate').classList.toggle('hide', !on);
+  $('scHero').classList.toggle('down', on && heroDown(d));
+  if (!on) return;
+  var mx = heroMaxHp(), hp = heroHp(d), mu = matchup(d);
+  $('hhpBar').style.width = (hp / mx * 100) + '%';
+  $('hhpText').textContent = 'HP ' + hp + ' / ' + mx + ' · ' + (mu.first ? '⚡先手' : '🐢后手') + (mu.dodge ? ' · 闪避 ' + Math.round(mu.dodge) + '%' : '');
+}
+// 怪物出手：扑向勇者、伤害数字飘在勇者头上
+var holdHeroPlate = false;
+function strikeFx(c) {
+  if (!c) return;
+  var m = $('scMon'), h = $('scHero'), d = day(today());
+  m.classList.remove('hit'); restart(m, 'strike'); sfx('summon');
+  setTimeout(function () {
+    holdHeroPlate = false;
+    if (c.dodge) { floatText('闪避！', 'heal'); sfx('click'); }
+    else {
+      restart(h, 'hurt'); sfx('hit'); buzz(40);
+      floatText('-' + c.dmg, 'ouch');
+      var hc = center(h); burst(hc.x, hc.y, { n: 14, speed: 5, colors: ['#ff6b7a', '#fff'] });
+    }
+    renderHeroPlate();
+    if (heroDown(d) && c.dmg) { setLog('勇者力竭了…去营火休息一下吧（委托照算，但暂时不能暴击）'); }
+  }, REDUCED ? 0 : 260);
 }
 
 // ---------- 交互 ----------
@@ -1402,7 +1485,7 @@ $('quests').addEventListener('click', function (ev) {
   var d = day(today()), id = b.dataset.q, k = b.dataset.k;
   if (d.done[id] === k) {
     var lvBefore = levelInfo(totalXp()).lv;
-    delete d.done[id]; if (d.dmg) delete d.dmg[id]; touch(today()); sfx('undo'); renderToday(); setLog(pick(LINES.undo));
+    delete d.done[id]; if (d.dmg) delete d.dmg[id]; if (d.mhit) delete d.mhit[id]; touch(today()); sfx('undo'); renderToday(); setLog(pick(LINES.undo));
     if (levelInfo(totalXp()).lv < lvBefore) toast('等级回到了 Lv.' + levelInfo(totalXp()).lv);
     return;
   }
@@ -1411,15 +1494,20 @@ $('quests').addEventListener('click', function (ev) {
 $('rests').addEventListener('click', function (ev) {
   var b = ev.target.closest('button'); if (!b) return;
   var d = day(today()), r = b.dataset.r, i = d.rests.indexOf(r), lvBefore = levelInfo(totalXp()).lv;
-  if (i >= 0) { d.rests.splice(i, 1); if (d.dmg) delete d.dmg['r:' + r]; touch(today()); sfx('undo'); renderToday(); return; }
+  if (i >= 0) { d.rests.splice(i, 1); if (d.rx) delete d.rx[r]; touch(today()); sfx('undo'); renderToday(); return; }
   var e = d.energy ? ENERGY[d.energy] : null, leftBefore = e ? monLeft(d) : null;
-  d.rests.push(r); recordHit(d, 'r:' + r, XP_REST); touch(today());
+  // 受伤时：回复 30% 生命；满血时：今日宝箱幸运 +1
+  var mx = heroMaxHp(), cur = heroHp(d), healed = 0;
+  if (!d.rx) d.rx = {};
+  if (cur < mx) { healed = Math.min(mx - cur, Math.ceil(mx * .3)); d.rx[r] = healed; } else d.rx[r] = 'l';
+  d.rests.push(r); touch(today());
   var c = center(b); burst(c.x, c.y, { n: 20, speed: 4, up: true, g: -.02, colors: ['#46d99a', '#b7ffd9', '#fff', '#ffcf5a'] });
   sfx('heal'); buzz(20);
   var leftAfter = e ? monLeft(d) : null, kill = e && leftBefore > 0 && leftAfter === 0;
   renderToday(kill ? 'kill' : null);
-  if (kill) onKill(); else setLog(pick(LINES.rest));
-  floatText('+' + XP_REST, 'heal');
+  if (kill) onKill();
+  else setLog(healed ? '营火温暖着伤口…回复了 ' + healed + ' HP' : pick(LINES.rest) + (d.loot ? '' : '（满血休息，今日宝箱幸运 +' + restLuck(d) * REST_LUCK + '）'));
+  floatText(healed ? '+' + healed + ' HP' : '🍀 幸运 +' + REST_LUCK, 'heal');
   if (levelInfo(totalXp()).lv > lvBefore) setTimeout(function () { showLevelUp(levelInfo(totalXp()).lv); }, 900);
 });
 $('saveNote').addEventListener('click', function () {

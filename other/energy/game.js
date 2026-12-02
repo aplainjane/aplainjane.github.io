@@ -69,7 +69,7 @@ var RARITY = [
 ];
 var STATS = {
   atk:   { n: '攻击', base: 14, sub: 4,   pw: 3 },
-  hp:    { n: '生命', base: 110, sub: 30, pw: .35 },
+  hp:    { n: '生命', base: 30, sub: 8,   pw: 1.3 },
   def:   { n: '防御', base: 11, sub: 4,   pw: 2.6 },
   crit:  { n: '暴击', base: 5,  sub: 2,   pw: 7, pct: 1 },
   critd: { n: '暴伤', base: 11, sub: 4,   pw: 3.2, pct: 1 },
